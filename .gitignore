@@ -1,6 +1,7 @@
 # Build outputs & local signing
 build_apk/
 *.apk
+!releases/HoldAndHustle.apk
 *.apk.idsig
 *.aab
 *.keystore

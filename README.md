@@ -4,7 +4,7 @@
 
 ## Download (v4.0.0)
 
-Grab **`HoldAndHustle.apk`** from the latest [GitHub Release](../../releases/latest) (`3.1 MB`, offline Android 7.0+ / `minSdk 24`, `targetSdk 34`).
+**[Download `HoldAndHustle.apk`](https://github.com/SagePeeker/hold-and-hustle/raw/main/releases/HoldAndHustle.apk)** (`3.1 MB`, offline Android 7.0+ / `minSdk 24`, `targetSdk 34`, `versionCode 7`) — or browse the [v4.0.0 Release](../../releases/tag/v4.0.0).
 
 ## Features
 
