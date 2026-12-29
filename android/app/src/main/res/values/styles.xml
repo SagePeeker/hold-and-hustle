@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.HoldAndHustle" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowBackground">@color/splash_bg</item>
+    </style>
+</resources>
