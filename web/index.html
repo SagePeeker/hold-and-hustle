@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
-  <meta name="theme-color" content="#fef3c7" />
+  <meta name="theme-color" content="#e8dcc2" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -37,7 +37,7 @@
         <div class="hud-pill hud-cash">$<span id="hud-cash">0</span></div>
         <button id="btn-quick-mute" class="icon-btn" type="button" aria-label="Toggle Sound">
           <svg id="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <svg id="ico-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/></svg>
+          <svg id="ico-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="#b53324" stroke-width="2.6" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="hud-subrow">
@@ -66,7 +66,7 @@
         <span id="joy-hint" class="joy-hint">CALM WALK</span>
       </div>
       <button id="btn-dash" class="act-btn act-dash" data-ctrl="dash" type="button" aria-label="Dash (adds rush)">
-        <svg class="act-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13h6l-1.5 9L19 10h-6l.5-8z" fill="#fffbeb" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="act-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13h6l-1.5 9L19 10h-6l.5-8z" fill="#f6efe0" stroke="#2a211b" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span class="act-lbl">DASH</span>
       </button>
       <button id="btn-flex" class="act-btn act-flex" data-ctrl="flex" type="button" aria-label="Golden Flex Power Pulse">
@@ -74,11 +74,11 @@
           <circle cx="46" cy="46" r="41" class="ring-bg" />
           <circle id="flex-ring-arc" cx="46" cy="46" r="41" class="ring-fg" />
         </svg>
-        <svg class="act-svg act-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6L21 8.4l-4.6 4.2 1.2 6.2L12 15.8 6.4 18.8l1.2-6.2L3 8.4l6.4-.8L12 2z" fill="#fffbeb" stroke="#1c1917" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <span id="flex-lbl" class="act-lbl">65%</span>
+        <svg class="act-svg act-svg-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 5.6L21 8.4l-4.6 4.2 1.2 6.2L12 15.8 6.4 18.8l1.2-6.2L3 8.4l6.4-.8L12 2z" fill="#f6efe0" stroke="#2a211b" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span id="flex-lbl" class="act-lbl">42%</span>
       </button>
       <button id="btn-hold" class="act-btn act-hold" data-ctrl="hold" type="button" aria-label="Hold Zen Stance">
-        <svg class="act-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.6-3 8.3-7 9.8-4-1.5-7-5.2-7-9.8V6l7-3z" fill="#fffbeb" stroke="#1c1917" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="#047857" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="act-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.6-3 8.3-7 9.8-4-1.5-7-5.2-7-9.8V6l7-3z" fill="#f6efe0" stroke="#2a211b" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="#2f523b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="act-lbl">HOLD</span>
       </button>
     </div>
@@ -117,13 +117,13 @@
         </div>
 
         <button id="btn-play" class="btn btn-primary btn-xl" type="button">
-          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor" stroke="#1c1917" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor" stroke="#2a211b" stroke-width="1.5" stroke-linejoin="round"/></svg>
           <span>PLAY LEVEL <span id="btn-play-lvl">1</span></span>
         </button>
         <button id="btn-endless" class="btn btn-endless" type="button">
           <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18.18 8c4.4 0 4.4 8 0 8-4.4 0-6.8-8-12.36-8-4.4 0-4.4 8 0 8 5.56 0 7.96-8 12.36-8z" fill="none" stroke="#1c1917" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M18.18 8c4.4 0 4.4 8 0 8-4.4 0-6.8-8-12.36-8-4.4 0-4.4 8 0 8 5.56 0 7.96-8 12.36-8z" fill="none" stroke="#fffbeb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.18 8c4.4 0 4.4 8 0 8-4.4 0-6.8-8-12.36-8-4.4 0-4.4 8 0 8 5.56 0 7.96-8 12.36-8z" fill="none" stroke="#2a211b" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.18 8c4.4 0 4.4 8 0 8-4.4 0-6.8-8-12.36-8-4.4 0-4.4 8 0 8 5.56 0 7.96-8 12.36-8z" fill="none" stroke="#f6efe0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span>ENDLESS</span>
           <span id="btn-endless-best" class="end-badge">BEST W0</span>
