@@ -13,6 +13,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <title>Hold &amp; Hustle — Don't Rush, Stay Rich</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="runs.css" />
+  <link rel="stylesheet" href="edition.css" />
+  <link rel="stylesheet" href="trials.css" />
+  <link rel="stylesheet" href="encore.css" />
+  <link rel="stylesheet" href="access.css" />
 </head>
 <body>
   <div id="app">
@@ -34,7 +39,7 @@
           <span id="hud-lvl-num">L1</span>
           <span id="hud-lvl-name">Dorm Debt</span>
         </div>
-        <div class="hud-pill hud-cash">$<span id="hud-cash">0</span></div>
+        <div class="hud-pill hud-cash"><span id="counter-prefix">$</span><span id="hud-cash">0</span></div>
         <button id="btn-quick-mute" class="icon-btn" type="button" aria-label="Toggle Sound">
           <svg id="ico-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
           <svg id="ico-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="#b53324" stroke-width="2.6" stroke-linecap="round"/></svg>
@@ -42,6 +47,7 @@
       </div>
       <div class="hud-subrow">
         <div id="hud-hp" class="hp-bar" aria-label="Health"></div>
+        <div id="hud-surge" aria-label="Flex Surge"><span>⚡</span><i></i><i></i><i></i></div>
         <div class="rush-wrap">
           <span class="rush-label">RUSH</span>
           <div class="rush-track">
@@ -99,19 +105,22 @@
     <!-- TITLE SCREEN -->
     <section id="screen-title" class="screen overlay-bg">
       <div class="title-card">
-        <div class="kicker">DON'T RUSH • STAY RICH</div>
-        <h1 class="game-title">HOLD <span>&amp;</span> HUSTLE</h1>
-        <p class="game-sub">Outsmart Market Saturation, Inflation &amp; Debt to go from broke student to billionaire!</p>
-
-        <div class="hero-stage">
-          <canvas id="title-canvas" width="260" height="128" aria-label="Selected Avatar Preview"></canvas>
+        <header class="masthead">
+          <div class="kicker">DON'T RUSH • STAY RICH</div>
+          <h1 class="game-title">HOLD <span>&amp;</span> HUSTLE</h1>
+        </header>
+        <div class="cover">
+          <img src="art/cover.webp" alt="Leo dashes through the city with a gold coin as a crowned dragon gives chase." />
+        </div>
+        <div class="profile">
+          <span id="title-avatar" class="cast"></span>
           <div class="hero-stats">
-            <div id="title-rank" class="rank-badge">Lv.1 Broke Ramen Student</div>
+            <div id="title-rank"></div>
             <div class="stat-chips">
-              <span class="chip">PWR <strong id="title-power">10</strong></span>
-              <span class="chip gold">$<strong id="title-cash">0</strong></span>
-              <span class="chip star">★ <strong id="title-stars">0/96</strong></span>
-              <span class="chip pink">LIFE <strong id="title-happy">10</strong></span>
+              <span>$<strong id="title-cash">0</strong></span>
+              <span>★ <strong id="title-stars">0/168</strong></span>
+              <span>PWR <strong id="title-power">10</strong></span>
+              <span>♥ <strong id="title-happy">10</strong></span>
             </div>
           </div>
         </div>
@@ -120,6 +129,7 @@
           <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7V5z" fill="currentColor" stroke="#2a211b" stroke-width="1.5" stroke-linejoin="round"/></svg>
           <span>PLAY LEVEL <span id="btn-play-lvl">1</span></span>
         </button>
+        <div class="btn-grid-2 run-modes">
         <button id="btn-endless" class="btn btn-endless" type="button">
           <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M18.18 8c4.4 0 4.4 8 0 8-4.4 0-6.8-8-12.36-8-4.4 0-4.4 8 0 8 5.56 0 7.96-8 12.36-8z" fill="none" stroke="#2a211b" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -128,10 +138,17 @@
           <span>ENDLESS</span>
           <span id="btn-endless-best" class="end-badge">BEST W0</span>
         </button>
+        <button id="btn-boss" class="btn btn-boss" type="button">
+          <span>BOSS RUSH</span><span class="end-badge" id="rush-tag">7 BOSSES</span>
+        </button>
+        <button id="btn-daily" class="btn btn-daily" type="button">
+          <span>DAILY RUN</span><span id="daily-date" class="end-badge"></span>
+        </button>
+        </div>
         <div class="btn-grid-2">
           <button id="btn-open-levels" class="btn btn-secondary" type="button">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zm6-2v14m6-12v14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
-            <span>32 LEVELS</span>
+            <span>56 LEVELS</span>
           </button>
           <button id="btn-open-life" class="btn btn-emerald" type="button">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4v-9z" fill="#fffbeb" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><rect x="9.5" y="13.5" width="5" height="6.5" rx="1" fill="currentColor"/></svg>
@@ -142,21 +159,68 @@
         <div class="btn-grid-2">
           <button id="btn-open-story" class="btn btn-story" type="button">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z" fill="#fffbeb" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 7h8M8 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>STORY (8 CH.)</span>
+            <span>STORY</span>
           </button>
           <button id="btn-open-avatars" class="btn btn-avatar" type="button">
             <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="#fffbeb" stroke="currentColor" stroke-width="2"/><path d="M4.5 19.5a7.5 7.5 0 0 1 15 0" fill="#fffbeb" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>AVATARS (6)</span>
+            <span>AVATARS</span>
           </button>
         </div>
 
-        <div class="audio-strip">
-          <button id="tog-sfx" class="pill-tog" type="button">SFX</button>
-          <button id="tog-music" class="pill-tog" type="button">MUSIC</button>
-          <button id="tog-voice" class="pill-tog" type="button">VOICE</button>
-          <button id="btn-title-layout" class="pill-tog pill-style" type="button">CONTROLS</button>
+        <nav class="title-tools" aria-label="Game options">
+          <button data-room="desk" type="button">Stockroom</button>
+          <button id="btn-records" type="button">Records</button>
+          <button id="btn-settings" type="button">Settings</button>
+          <button id="btn-title-layout" type="button">Controls</button>
+        </nav>
+      </div>
+    </section>
+
+    <section id="screen-boss" class="screen overlay-bg hidden">
+      <div class="panel trial-panel">
+        <div class="panel-head">
+          <h2>Boss Rush</h2>
+          <button data-close="boss" class="icon-btn" aria-label="Back" type="button">✕</button>
         </div>
-        <div class="controls-tip">Drag slow or WASD • HOLD / Shift = Zen • FLEX / Space • DASH / F</div>
+        <div class="trial-hero"><canvas width="224" height="224" id="boss-portrait" aria-label="Selected boss"></canvas>
+          <div><strong>Beat the clock</strong><p>Full upgrades and fresh hearts each fight. Lose once and the run ends.</p></div>
+        </div>
+        <div id="circuits"></div>
+        <h3>Practice one boss</h3>
+        <div id="boss-roster" role="group" aria-label="Boss portraits"></div>
+        <div class="map-nav">
+          <select id="boss-select" aria-label="Choose a boss"></select>
+          <button id="train-boss" class="btn btn-emerald" type="button">Practice</button>
+        </div>
+        <div id="boss-guide"><button type="button" id="boss-listen">▶ Voice</button><strong id="boss-attack"></strong><p id="boss-tip"></p></div>
+        <p class="panel-note">Only Boss Rush updates your times. Both modes leave campaign cash, stars and unlocks alone.</p>
+      </div>
+    </section>
+
+    <section id="screen-records" class="screen overlay-bg hidden">
+      <div class="panel trial-panel">
+        <div class="panel-head">
+          <h2>Run records</h2>
+          <button data-close="records" class="icon-btn" aria-label="Back" type="button">✕</button>
+        </div>
+        <div id="record-summary"></div>
+        <p class="panel-note">Your last 12 results on this device. Tap a result for the build or a combat tip. Practice runs stay off the list.</p>
+        <div id="run-log"></div>
+      </div>
+    </section>
+
+    <section id="screen-continue" class="screen overlay-bg hidden">
+      <div class="panel trial-panel">
+        <div class="panel-head">
+          <h2 id="resume-heading">Resume run</h2>
+          <button data-close="continue" class="icon-btn" aria-label="Back" type="button">✕</button>
+        </div>
+        <p id="checkpoint-info"></p>
+        <p id="checkpoint-build" class="panel-note"></p>
+        <p id="checkpoint-next"></p>
+        <button id="continue-run" class="btn btn-primary" type="button"></button>
+        <button id="fresh-run" class="btn btn-secondary" type="button">New run</button>
+        <p id="replace-note" class="panel-note">Starting fresh replaces this checkpoint.</p>
       </div>
     </section>
 
@@ -179,14 +243,21 @@
     <section id="screen-levels" class="screen overlay-bg hidden">
       <div class="panel">
         <div class="panel-head">
-          <h2>32-Level Hustle Climb</h2>
-          <div class="head-cash">★ <span id="levels-stars">0/96</span></div>
+          <h2>Campaign</h2>
+          <div class="head-cash">★ <span id="levels-stars">0/168</span></div>
           <button class="icon-btn" data-close="levels" type="button" aria-label="Back">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <p class="panel-note">8 Chapters • 3 Stars per floor (Clear • Zero Panic • All DIPs). Every 3★ = +5% Cash!</p>
+        <p class="panel-note">Earn stars for clearing, staying calm and collecting every DIP. Each set of three adds 5% cash.</p>
+        <div class="map-nav">
+          <button id="map-prev" class="icon-btn" aria-label="Previous chapter">‹</button>
+          <select id="map-jump" aria-label="Choose chapter"></select>
+          <button id="map-next" class="icon-btn" aria-label="Next chapter">›</button>
+        </div>
         <div id="levels-grid" class="levels-grid"></div>
+        <button id="map-practice" type="button" class="btn btn-emerald">TRY THE NEW WORLDS</button>
+        <p id="practice-note" class="panel-note">Try any of the new worlds with a loaner build. No rewards or progress changes.</p>
       </div>
     </section>
 
@@ -194,12 +265,12 @@
     <section id="screen-chapters" class="screen overlay-bg hidden">
       <div class="panel">
         <div class="panel-head">
-          <h2>From Ramen to Galaxy</h2>
+          <h2>Story archive</h2>
           <button class="icon-btn" data-close="chapters" type="button" aria-label="Back">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <p class="panel-note">8 voiced comic story chapters + the Galactic Ending!</p>
+        <p class="panel-note">12 chapters and the finale. Replay unlocked scenes at any time.</p>
         <div id="chapter-list" class="chapter-list"></div>
       </div>
     </section>
@@ -213,12 +284,14 @@
         </div>
         <h2 id="story-ch-title" class="story-title">Ch.1: The Ramen Chronicles</h2>
         <div class="story-stage">
-          <canvas id="story-canvas" width="320" height="170" aria-label="Story Character Portrait"></canvas>
+          <img id="story-image" alt="" />
         </div>
         <div class="story-dialog">
+          <span class="cast" id="story-face"></span>
           <div id="story-speaker" class="story-speaker">NARRATOR</div>
           <p id="story-text" class="story-text"></p>
         </div>
+        <button id="story-replay" type="button"></button>
         <div class="story-dots" id="story-dots"></div>
         <button id="btn-story-next" class="btn btn-primary btn-xl" type="button">NEXT ▶</button>
       </div>
@@ -236,17 +309,23 @@
         </div>
         <div class="diorama-wrap">
           <canvas id="life-canvas" width="380" height="155" aria-label="Your evolving home diorama"></canvas>
+          <div class="room-tools">
+            <button type="button" data-room="book">Codex</button>
+            <button type="button" data-room="desk">Desk</button>
+            <button type="button" data-room="closet">Quirks</button>
+            <button type="button" data-room="safe">Daily safe</button>
+          </div>
         </div>
         <div class="life-summary">
           <span id="life-rank">Broke Ramen Student</span>
           <span id="life-mult">Cash ×1.00</span>
           <span id="life-happy">Life 10</span>
         </div>
-        <h3 class="sec-h">14 Lifestyle Upgrades (7 Tiers Each!)</h3>
+        <h3 class="sec-h">Lifestyle · Unlock new Endless perks</h3>
         <div id="upgrade-list" class="upgrade-grid"></div>
-        <h3 class="sec-h">Treat Yourself (8)</h3>
+        <h3 class="sec-h">Treats · <span id="packed"></span></h3>
         <div id="treat-list" class="treat-grid"></div>
-        <h3 class="sec-h">Hustle Trophies (17)</h3>
+        <h3 class="sec-h">Hustle Trophies (21)</h3>
         <div id="trophy-list" class="trophy-grid"></div>
       </div>
     </section>
@@ -256,39 +335,97 @@
       <div id="result-card" class="panel result-card">
         <div id="result-badge" class="result-badge win">LEVEL CLEARED!</div>
         <h2 id="result-title" class="result-title">More money to date hot mama's in area</h2>
+        <div id="joke-panel" class="hidden">
+          <span id="joke-tag"></span>
+          <span id="joke-extra"></span>
+          <button type="button" id="joke-replay">▶ Hear line</button>
+        </div>
         <div id="result-stars" class="result-stars hidden"></div>
         <div class="result-portrait">
           <canvas id="result-canvas" width="220" height="126" aria-label="Character Result Portrait"></canvas>
         </div>
+        <div id="damage-recap" class="hidden"></div>
         <div id="result-rankup" class="rankup-banner hidden"></div>
         <div id="result-stats" class="result-stats"></div>
         <button id="btn-result-primary" class="btn btn-primary btn-xl" type="button">NEXT LEVEL ▶</button>
-        <div class="btn-grid-2">
+        <button id="btn-result-boss" class="btn btn-secondary hidden" type="button">BOSS RUSH</button>
+        <div id="result-actions" class="btn-grid-2">
           <button id="btn-result-life" class="btn btn-emerald" type="button">LIVE LIFE</button>
           <button id="btn-result-levels" class="btn btn-secondary" type="button">LEVELS</button>
         </div>
       </div>
     </section>
 
+    <section id="screen-daily" class="screen overlay-bg hidden">
+      <div class="panel daily-card">
+        <div class="panel-head">
+          <h2>Daily Run</h2>
+          <button id="btn-close-daily" class="icon-btn" type="button" aria-label="Close daily run">✕</button>
+        </div>
+        <p id="daily-seed"></p>
+        <p>Everyone gets the same waves and draft offers today. Your avatar and upgrades carry over. Every two upgrade tiers give one stat boost. Stockroom settings and packed treats stay in Endless.</p>
+        <strong id="daily-preview"></strong>
+        <p id="daily-record"></p>
+        <button id="btn-start-daily" class="btn btn-primary btn-xl" type="button">START DAILY</button>
+      </div>
+    </section>
+
     <!-- PAUSE / SETTINGS MODAL -->
     <section id="screen-pause" class="screen overlay-bg hidden">
       <div class="panel pause-card">
-        <h2 class="pause-title">Chill Break</h2>
-        <p class="panel-note">Taking a breather is literally the meta.</p>
-        <div class="audio-strip">
-          <button id="p-tog-sfx" class="pill-tog" type="button">SFX</button>
-          <button id="p-tog-music" class="pill-tog" type="button">MUSIC</button>
-          <button id="p-tog-voice" class="pill-tog" type="button">VOICE</button>
+        <div class="panel-head">
+          <h2 id="prefs-heading" class="pause-title">Chill Break</h2>
+          <button id="btn-close-prefs" class="icon-btn" aria-label="Close settings" type="button">✕</button>
         </div>
+        <div id="run-status"></div>
+        <div id="mixer"></div>
+        <label class="peek-setting"><input type="checkbox" id="peek" /> Brief slow motion on joystick release</label>
+        <details class="guide">
+          <summary>Display &amp; vibration</summary>
+          <label class="peek-setting"><input type="checkbox" id="reduceMotion" /> Reduce motion &amp; flashes</label>
+          <label class="peek-setting"><input type="checkbox" id="highContrast" /> High contrast threats</label>
+          <p>Dashed outlines warn of an attack. Solid gold marks danger. A blue shield means you’re safe from hits.</p>
+          <label class="peek-setting"><input type="checkbox" id="haptics" /> Vibration</label>
+        </details>
+        <details class="guide">
+          <summary>How to play</summary>
+          <p>Drag or use WASD to reach the top vault. Move gently to keep Rush low. Stop on a green rug to recover.</p>
+          <p>Press HOLD or Shift just before contact. A parry opens another 0.48 second window. Flick to dash. Three parries trigger Flex Surge.</p>
+          <p>A grey heart means Volatile Debt. Parry to recover it before another hit. Use FLEX or Space at 100% to blast foes. DASH or F dodges at the cost of Rush.</p>
+        </details>
+        <details class="guide">
+          <summary>Voice options</summary>
+        <label class="voice-style-row">Quips
+          <select id="voice-frequency"><option value="normal">Regular</option><option value="rare">Occasional</option><option value="off">Off</option></select>
+        </label>
+        <label class="peek-setting"><input type="checkbox" id="captions" /> Show voice captions</label>
         <div class="voice-style-row">
-          <span class="vs-label">VOICE ENGINE</span>
+          <span class="vs-label">NARRATION</span>
           <button id="btn-voice-style" class="pill-tog pill-style" type="button">STUDIO ONLY</button>
         </div>
-        <button id="btn-test-voice" class="btn btn-secondary" type="button">Test Studio Cast Voice</button>
+        <div class="voice-style-row">
+          <select id="voice-cast" aria-label="Character to preview"></select>
+          <button id="btn-test-voice" class="btn btn-secondary" type="button">▶ Listen</button>
+        </div>
         <div id="voice-info" class="voice-info"></div>
+        <div id="joke-sampler">
+          <div class="voice-style-row">
+            <label for="joke-pick">Comedy</label>
+            <select id="joke-pick"></select>
+          </div>
+          <p id="joke-text" aria-live="polite"></p>
+          <div class="quip-controls">
+            <button id="joke-prev" aria-label="Previous recording" type="button">‹</button>
+            <button id="test-joke" type="button" class="btn btn-secondary">▶ Listen</button>
+            <button id="joke-next" aria-label="Next recording" type="button">›</button>
+          </div>
+          <p class="panel-note">All 88 lines play offline. Use the arrows to hear the next joke.</p>
+        </div>
+        </details>
         <button id="btn-edit-controls" class="btn btn-emerald" type="button">Move &amp; Tune Controls</button>
         <button id="btn-resume" class="btn btn-primary btn-xl" type="button">RESUME</button>
-        <div class="btn-grid-2">
+        <p id="pause-checkpoint" class="panel-note hidden"></p>
+        <div class="btn-grid-2" id="pause-actions">
           <button id="btn-restart" class="btn btn-secondary" type="button">RESTART</button>
           <button id="btn-menu" class="btn btn-secondary" type="button">MENU</button>
         </div>
@@ -298,8 +435,16 @@
 
   <script src="data.js"></script>
   <script src="voice_manifest.js"></script>
+  <script src="access.js"></script>
+  <script src="challenges.js"></script>
+  <script src="bosses.js"></script>
+  <script src="comedy.js"></script>
   <script src="art.js"></script>
   <script src="audio.js"></script>
+  <script src="runs.js"></script>
+  <script src="expansion.js"></script>
+  <script src="signatures.js"></script>
+  <script src="combat.js"></script>
   <script src="engine.js"></script>
   <script src="main.js"></script>
   <script>

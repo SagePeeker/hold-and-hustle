@@ -1,0 +1,65 @@
+/* Handheld challenge cards, records and combat notes. */
+.title-card .btn-grid-2.run-modes { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.title-card .run-modes .btn {font-size:clamp(13px,4vw,17px); line-height:1.2; padding:6px 1px; min-width:0;}
+.title-card .run-modes .end-badge {padding:3px 4px; font-size:clamp(9px,2.35vw,11px); color:#131c31; white-space:nowrap;}
+.btn-boss {background:linear-gradient(130deg,#64234c,#4a2866); color:#fff1d2;}
+.title-tools button {font-size:clamp(12px,3.6vw,16px);padding:0 2px;}
+.run-tools {display:flex;gap:8px;margin:9px 0;}
+.run-paper .run-tools button {flex:1;background:#ffdd86;font-weight:800;box-shadow:0 2px var(--ink);}
+.run-paper .run-tools .run-banish {background:#f4cdba;}
+.run-paper .run-tools button:disabled {background:#ddd5c2;color:#695f51;border-color:#807767;box-shadow:none;}
+.trial-panel > *, .result-card > * {flex-shrink:0;}
+.trial-panel p, #damage-recap p {margin:0;line-height:1.45;font-size:14px;}
+.trial-panel .panel-note, #pause-checkpoint {font:500 13px/1.4 system-ui;}
+.trial-panel h3 {font:400 20px/1.2 var(--display);margin:4px 0 -4px;}
+.trial-hero {display:flex;align-items:center; gap:13px;}
+.trial-hero .cast {width:24%;border:3px solid var(--ink);border-radius:50%;box-shadow:0 3px var(--ink);}
+.trial-hero strong, #damage-recap strong {font:400 19px/1.3 var(--display);}
+.trial-hero p {font-size:13px;}
+#circuits, #run-log {display:grid;gap:10px;}
+.circuit {
+  display:flex;position:relative;flex-direction:column;align-items:flex-start;justify-content:center;
+  min-height:clamp(76px,10.5vh,105px);border:2px solid var(--ink);border-radius:13px;
+  background-size:cover;background-position:center;color:var(--cream);padding:10px 12px;
+  text-shadow:0 2px 2px #101d27;box-shadow:0 3px 0 var(--ink);cursor:pointer;
+}
+.circuit:active {box-shadow:none;transform:translateY(2px);}
+.circuit strong {font:400 clamp(20px,5.5vw,25px) var(--display);}
+.circuit span {margin-top:3px;color:#ffdc78;font:800 12px system-ui;}
+.circuit::after {content:'▶';position:absolute;right:10px;background:#ffca53;color:var(--ink);text-shadow:none;border:2px solid var(--ink);line-height:32px;width:32px;border-radius:50%;}
+#train-boss {min-height:43px; padding:5px 12px;}
+#boss-tip, #checkpoint-next {background:#184748;color:#fff3d6;border-radius:9px;padding:10px 13px;font-weight:700;}
+#record-summary {display:flex;border:2px solid var(--ink);background:#163f49;color:var(--cream);border-radius:12px;padding:12px 0;}
+#record-summary span {flex:1;text-align:center;font-size:13px;font-weight:700;}
+#record-summary span+span {border-left:1px solid #fff4;}
+#record-summary strong {display:block;font:400 25px var(--display);color:#ffcf63;}
+#run-log details {border:2px solid var(--ink);border-radius:10px;background:#fff9e8;padding:0 9px;}
+#run-log summary, #damage-recap summary {cursor:pointer;font:400 16px/1.4 var(--display);padding:10px 0;}
+#run-log p {margin:0 0 10px;font-size:13px;}
+#damage-recap {width:100%;border:2px solid var(--ink);background:#fff9eb;border-radius:12px;text-align:left;padding:10px 12px;}
+#damage-recap strong {color:#97352c;display:block;margin-bottom:4px;}
+#damage-recap summary {color:#115d53;margin-bottom:-8px;}
+#damage-recap details p {font-size:12px;padding-top:5px;}
+.has-recap .result-portrait {display:none;}
+#result-stats {font-weight:700;}
+#result-actions {width:100%;}
+#btn-result-boss {width:100%;}
+#screen-continue .panel {text-align:center;}
+#checkpoint-info {font:400 20px var(--display);}
+#checkpoint-build {max-height:29vh; overflow:auto;touch-action:pan-y;}
+@media(max-height:610px),(max-width:350px){
+  .trial-panel{gap:9px;}
+  .trial-panel p{font-size:12px;}
+  .circuit{min-height:66px;padding:6px 9px;}
+  .trial-hero .cast {width:20%;}
+  #circuits{gap:8px;}
+  .title-card .btn-grid-2.run-modes{gap:5px;}
+}
+
+#result-stats.practice-summary {display:block; font:600 13px/1.45 system-ui;}
+#result-stats.race-summary {display:grid; gap:8px; padding:10px 6px; border:2px solid var(--ink); border-radius:12px; background:#143f47; color:#fff1d2;}
+#result-stats.race-summary strong {font:400 19px var(--display);grid-column:1/-1;}
+#result-stats.race-summary span {font-size:12px;display:grid;}
+#result-stats.race-summary b {font:400 26px var(--display);color:#ffda71;}
+#result-stats.race-summary span+span {border-left:1px solid #fff4;}
+#result-card:has(.practice-summary) #btn-result-primary {width:100%;}

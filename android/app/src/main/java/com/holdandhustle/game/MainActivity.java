@@ -42,7 +42,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private WebView webView;
     private TextToSpeech tts;
+    private Runnable pendingSpeech;
+    private Runnable unregisterBack;
+    private boolean showingError;
     private volatile boolean ttsReady = false;
+    private boolean ttsUnavailable;
     private volatile boolean destroyed = false;
     private volatile String selectedVoiceName = "Default";
 
@@ -101,7 +105,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             s.setUseWideViewPort(true);
             s.setLoadWithOverviewMode(true);
             try {
-                s.setMediaPlaybackRequiresUserGesture(false);
+                s.setMediaPlaybackRequiresUserGesture(true);
             } catch (Throwable ignored) {
             }
             try {
@@ -170,8 +174,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             // Load game strictly offline from APK assets — works on ALL Android versions & OEM WebViews
             webView.loadUrl("file:///android_asset/game/index.html");
 
-            // Defer TextToSpeech initialization so missing/slow TTS engines never block startup
-            webView.postDelayed(this::initTtsSafely, 700L);
+            if (Build.VERSION.SDK_INT >= 33) {
+                unregisterBack = Api33BackHelper.register(this);
+            }
 
         } catch (Throwable t) {
             Log.e(TAG, "Startup error", t);
@@ -187,10 +192,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             Log.w(TAG, "TTS unavailable", t);
             tts = null;
             ttsReady = false;
+            ttsUnavailable = true;
+            pendingSpeech = null;
         }
     }
 
     private void showFallbackError(String message) {
+        showingError = true;
         try {
             ScrollView scroll = new ScrollView(this);
             scroll.setBackgroundColor(Color.parseColor("#292524"));
@@ -226,36 +234,41 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     public void onInit(int status) {
-        if (destroyed || status != TextToSpeech.SUCCESS) return;
+        if (destroyed) return;
+        Runnable request = pendingSpeech;
+        pendingSpeech = null;
+        ttsUnavailable = true;
+        if (status != TextToSpeech.SUCCESS) return;
         try {
             TextToSpeech engine = tts;
-            if (engine == null) return;
-            Locale deviceLoc = Locale.getDefault();
-            int res = engine.setLanguage(deviceLoc.getLanguage().equals("en") ? deviceLoc : Locale.US);
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                engine.setLanguage(Locale.US);
-            }
-            pickBestOfflineVoice(engine, deviceLoc);
+            if (engine == null || !pickBestOfflineVoice(engine, Locale.getDefault())) return;
+            ttsUnavailable = false;
             ttsReady = true;
+            if (request != null) request.run();
         } catch (Throwable t) {
             Log.w(TAG, "TTS onInit failed", t);
             ttsReady = false;
         }
     }
 
-    private void pickBestOfflineVoice(TextToSpeech engine, Locale deviceLoc) {
+    private static boolean isInstalledEnglishVoice(Voice voice) {
+        if (voice == null || voice.getLocale() == null || voice.getName() == null
+                || !"en".equalsIgnoreCase(voice.getLocale().getLanguage())
+                || voice.isNetworkConnectionRequired()) return false;
+        Set<String> features = voice.getFeatures();
+        return features == null || !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+    }
+
+    private boolean pickBestOfflineVoice(TextToSpeech engine, Locale deviceLoc) {
         try {
             Set<Voice> voices = engine.getVoices();
-            if (voices == null || voices.isEmpty()) return;
+            if (voices == null || voices.isEmpty()) return false;
             String devCountry = deviceLoc.getCountry() != null ? deviceLoc.getCountry().toLowerCase(Locale.ROOT) : "";
             Voice best = null;
             int bestScore = Integer.MIN_VALUE;
             for (Voice v : voices) {
-                if (v == null || v.getLocale() == null) continue;
-                String lang = v.getLocale().getLanguage().toLowerCase(Locale.ROOT);
-                if (!"en".equals(lang)) continue;
-                if (v.isNetworkConnectionRequired()) continue; // Keep 100% offline & zero latency!
-                String name = v.getName() != null ? v.getName().toLowerCase(Locale.ROOT) : "";
+                if (!isInstalledEnglishVoice(v)) continue;
+                String name = v.getName().toLowerCase(Locale.ROOT);
                 String country = v.getLocale().getCountry() != null ? v.getLocale().getCountry().toLowerCase(Locale.ROOT) : "";
                 int score = v.getQuality() * 10; // QUALITY_VERY_HIGH=500 -> 5000, HIGH=400, NORMAL=300
                 if (!devCountry.isEmpty() && devCountry.equals(country)) score += 350;
@@ -266,19 +279,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         || name.contains("tpd") || name.contains("sfg") || name.contains("enc")
                         || name.contains("end") || name.contains("ene") || name.contains("iol")) score += 220;
                 if (name.contains("espeak") || name.contains("pico") || name.contains("compact")) score -= 2000;
-                if (score > bestScore) {
+                if (score > bestScore || (score == bestScore && best != null && v.getName().compareTo(best.getName()) < 0)) {
                     bestScore = score;
                     best = v;
                 }
             }
-            if (best != null) {
-                engine.setVoice(best);
+            if (best != null && engine.setVoice(best) == TextToSpeech.SUCCESS
+                    && isInstalledEnglishVoice(engine.getVoice())) {
                 selectedVoiceName = best.getName() + " (" + best.getLocale().toLanguageTag() + ")";
                 Log.i(TAG, "Selected natural voice: " + selectedVoiceName);
+                return true;
             }
         } catch (Throwable t) {
             Log.w(TAG, "Voice selection skipped", t);
         }
+        return false;
     }
 
     private void hideSystemBars() {
@@ -311,25 +326,35 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (hasFocus && !destroyed) hideSystemBars();
     }
 
+    // Keep Android 13 classes out of the activity's method signatures on older devices.
+    private static final class Api33BackHelper {
+        static Runnable register(MainActivity activity) {
+            android.window.OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback back = activity::onBackPressed;
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+            return () -> dispatcher.unregisterOnBackInvokedCallback(back);
+        }
+    }
+
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        try {
-            if (webView != null) {
-                webView.evaluateJavascript("(window.HH_ON_BACK && window.HH_ON_BACK()) ? '1' : '0'", result -> {
-                    if (!"\"1\"".equals(result) && !isFinishing()) {
-                        finish();
-                    }
-                });
-                return;
-            }
-        } catch (Throwable ignored) {
+        if (destroyed || isFinishing()) return;
+        if (showingError || webView == null) {
+            finish();
+            return;
         }
-        super.onBackPressed();
+        // Only an explicit false from the title may exit. A null response from a
+        // loading or interrupted renderer must never close an in-progress run.
+        webView.evaluateJavascript("typeof window.HH_ON_BACK === 'function' && window.HH_ON_BACK() === false",
+                shouldExit -> {
+                    if ("true".equals(shouldExit) && !destroyed && !isFinishing()) finish();
+                });
     }
 
     @Override
     protected void onPause() {
+        pendingSpeech = null;
         try {
             if (webView != null) {
                 webView.evaluateJavascript("window.HH_ON_APP_PAUSE && window.HH_ON_APP_PAUSE()", null);
@@ -360,6 +385,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onDestroy() {
         destroyed = true;
+        pendingSpeech = null;
+        if (unregisterBack != null) unregisterBack.run();
         try {
             if (tts != null) {
                 tts.stop();
@@ -409,17 +436,26 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
-        public void speak(String text, float pitch, float rate) {
-            if (!ttsReady || destroyed || text == null || text.trim().isEmpty()) return;
+        public void speakAtVolume(String text, float pitch, float rate, float volume) {
+            if (destroyed || text == null || text.trim().isEmpty() || volume <= 0f) return;
             runOnUiThread(() -> {
+                // Device speech is opt-in. Never initialize it on launch.
+                if (destroyed || ttsUnavailable) return;
+                if (!ttsReady) {
+                    pendingSpeech = () -> speakAtVolume(text, pitch, rate, volume);
+                    initTtsSafely();
+                    return;
+                }
                 try {
                     TextToSpeech engine = tts;
-                    if (engine == null || destroyed) return;
+                    if (engine == null || destroyed || !isInstalledEnglishVoice(engine.getVoice())) return;
                     float p = Math.max(0.6f, Math.min(1.5f, pitch));
                     float r = Math.max(0.7f, Math.min(1.4f, rate));
                     engine.setPitch(p);
                     engine.setSpeechRate(r);
-                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "hh_" + System.currentTimeMillis());
+                    Bundle options = new Bundle();
+                    options.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, Math.min(1f, volume));
+                    engine.speak(text, TextToSpeech.QUEUE_FLUSH, options, "hh_" + System.currentTimeMillis());
                 } catch (Throwable ignored) {
                 }
             });
@@ -428,6 +464,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public void stopSpeech() {
             runOnUiThread(() -> {
+                pendingSpeech = null;
                 try {
                     if (tts != null) tts.stop();
                 } catch (Throwable ignored) {

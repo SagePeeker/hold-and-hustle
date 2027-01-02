@@ -1,0 +1,61 @@
+/* The lineup uses the same animated bosses as the arena. */
+#boss-portrait {
+  width:clamp(75px,23vw,100px);flex:none;aspect-ratio:1;height:auto;
+  border:2px solid var(--ink); border-radius:50%;
+  background:radial-gradient(circle,#fff6cd,#f5b853);box-shadow:0 2px 0 var(--ink);
+}
+#boss-roster {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+#boss-roster button {display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:3px 0;min-height:58px;border-radius:9px;border:2px solid var(--ink);
+  background:#fffaf0;color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--ink);}
+#boss-roster button[aria-pressed=true] {background:#ffcb54;box-shadow:0 2px 0 var(--ink),inset 0 0 0 2px #e89126;}
+#boss-roster canvas {display:block;width:100%;height:auto;}
+#boss-roster span {font:400 13px var(--display);}
+#screen-boss .trial-panel {gap:10px;}
+#joke-panel {display:flex;align-items:center;gap:6px 9px;justify-content:center;
+  width:100%;flex-wrap:wrap;font-size:14px;line-height:1.35;text-align:center;}
+#joke-tag {background:#163f49;color:#fff8e7;border-radius:5px;font:400 14px var(--display);padding:3px 8px;}
+#joke-extra:empty {display:none;}
+#joke-extra:not(:empty) {width:100%;order:-1;font:italic 600 16px/1.3 var(--serif);color:#563624;}
+#joke-replay {cursor:pointer;min-height:40px;padding:7px;border:0;background:none;text-decoration:underline;
+  font:700 13px/1.2 system-ui;color:#125550;max-width:100%;}
+#joke-sampler {border-top:1px dashed #a48453;margin-top:12px;padding-top:4px;text-align:center;}
+#joke-sampler #joke-pick {max-width:none; width:62%; text-overflow:ellipsis;}
+#joke-sampler #joke-text {margin:10px 0;font:italic bold 15px/1.35 var(--serif);}
+#joke-sampler .btn {width:100%;font-size:16px;}
+#joke-sampler .panel-note {margin:11px 0 6px;line-height:1.35;}
+@media(max-height:700px) {
+  #screen-result .result-card {gap:9px;}
+  #screen-result .result-portrait {height:85px;align-items:center;overflow:hidden;}
+  #screen-result .result-portrait canvas {width:auto;max-height:100%;object-fit:contain;}
+  #screen-boss .trial-panel {gap:8px;}
+}
+@media(max-width:355px) {
+  #boss-roster {gap:3px;}
+  #boss-roster button {min-height:50px;}
+  #boss-roster span {font-size:12px;}
+  #boss-portrait {width:60px;}
+  #joke-replay {font-size:12px;}
+}
+
+.map-boss {position:absolute;right:5px;bottom:4px;width:min(27%,100px);max-height:96%;object-fit:contain;filter:drop-shadow(0 2px 3px #040f21);}
+#joke-replay {min-height:44px;}
+@media(max-width:355px){.r-stat {flex-direction:column;gap:1px;}#result-card .btn {font-size:15px;}}
+
+.quip-controls {display:grid;grid-template-columns:43px minmax(0,1fr) 43px;gap:6px;align-items:stretch;}
+.quip-controls button:not(.btn),#boss-listen {background:#ffcd60;color:var(--ink);border:2px solid var(--ink);cursor:pointer;border-radius:10px;box-shadow:0 2px 0 var(--ink);font:400 26px/1 var(--display);min-height:42px;}
+.quip-controls button:active,#boss-listen:active {transform:translateY(2px);box-shadow:none;}
+#boss-guide {padding:10px 12px;background:#fff7dc;border:2px solid var(--ink);border-radius:12px;color:var(--ink);}
+#boss-guide #boss-attack {display:block;font:400 21px/1.2 var(--display);margin:4px 0;}
+#boss-guide #boss-tip {font:600 14px/1.35 system-ui;min-height:0;text-align:left;margin:6px 0 0;}
+#boss-listen {float:right;font-size:15px;padding:6px 9px;margin:0 0 4px 6px;}
+#joke-sampler .quip-controls .btn {font-size:15px;padding:7px;min-width:0;}
+
+/* The boss health meter occupies y=98–128 in the arena. */
+#subtitle-banner.over-boss:not(.modal-toast) {
+  top:max(134px,calc(env(safe-area-inset-top, 0px) + 119px));
+  width:max-content;max-width:92vw;padding:5px 9px;font-size:12px;
+}
+@media(max-height:570px) {
+  #subtitle-banner.over-boss:not(.modal-toast) {font-size:11px;padding:4px 6px;}
+}

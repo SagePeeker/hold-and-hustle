@@ -1,7 +1,7 @@
 {
   "name": "Hold & Hustle — Don't Rush, Stay Rich",
   "short_name": "Hold & Hustle",
-  "description": "Dodge Market Saturation, Inflation, Patent Trolls & Cosmic Dragons across 32 levels and Endless Mode!",
+  "description": "Dodge, parry and dash through 56 levels. Face seven voiced bosses, two rematches, Boss Rush, Endless and offline Daily runs.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

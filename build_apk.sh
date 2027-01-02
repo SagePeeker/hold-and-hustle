@@ -9,7 +9,7 @@ APP="$ROOT/android/app"
 OUT="$ROOT/build_apk"
 KS="$ROOT/android/debug.keystore"
 
-echo "1) Syncing web game assets + 119 studio MP3 voices..."
+echo "1) Syncing web game assets + offline MP3 voices..."
 rm -rf "$APP/src/main/assets/game"
 mkdir -p "$APP/src/main/assets/game"
 cp -rf "$ROOT/web/"* "$APP/src/main/assets/game/"
@@ -20,7 +20,7 @@ mkdir -p "$OUT/compiled_res" "$OUT/gen" "$OUT/classes" "$OUT/dex"
 echo "2) Compiling resources..."
 "$BT/aapt2" compile --dir "$APP/src/main/res" -o "$OUT/compiled_res/res.zip"
 
-echo "3) Linking manifest, resources, and assets (v5.0.0 / code 8 / -0 mp3)..."
+echo "3) Linking manifest, resources, and assets (v10.0.0 / code 13 / -0 mp3)..."
 "$BT/aapt2" link \
   --manifest "$APP/src/main/AndroidManifest.xml" \
   -I "$JAR" \
@@ -29,8 +29,8 @@ echo "3) Linking manifest, resources, and assets (v5.0.0 / code 8 / -0 mp3)..."
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 34 \
-  --version-code 8 \
-  --version-name "5.0.0" \
+  --version-code 13 \
+  --version-name "10.0.0" \
   -o "$OUT/unsigned.apk" \
   "$OUT/compiled_res/res.zip"
 

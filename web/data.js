@@ -1,4 +1,4 @@
-/* Hold & Hustle v4.0 — 32 Levels + Endless Mode, 8 Chapters + Ending, 6 Avatars, 14 Upgrades (x7 Tiers), 17 Trophies */
+/* Hold & Hustle • Campaign, Endless, avatars and progression */
 'use strict';
 
 window.HH_DATA = (() => {
@@ -76,22 +76,22 @@ window.HH_DATA = (() => {
     { id: "rex", name: "Rex", tag: "GOLDEN BULL", perk: "+2 Max HP & Long Stun", unlockType: "level_or_cash", level: 20, cost: 10000, skin: "#b45309", hair: "#facc15", voiceKey: "av_rex", desc: "Walks slow because nothing stops a bull." }
   ];
 
-  // 8 Story Chapters + Cosmic True Ending (Ch.9)!
+  // Four floors per chapter. The final scene unlocks on clearing floor 48.
   const STORY_CHAPTERS = [
     {
       id: 1, unlockLevel: 1, title: "Ch.1: The Ramen Chronicles", tag: "DORM FLOOR",
       scenes: [
-        { speaker: "narrator", name: "Narrator", text: "Meet our hero. Twelve cents in checking, one spicy ramen cup, and a dream too big for the landlord.", voiceKey: "story_1_1" },
+        { speaker: "narrator", name: "Narrator", text: "Meet Leo. Twelve cents in checking, one spicy ramen cup, and a dream too big for his landlord.", voiceKey: "story_1_1" },
         { speaker: "mom", name: "Mom", text: "Beta, stop running like rent is chasing you. Rich people walk slow, breathe, and buy the dip!", voiceKey: "story_1_2" },
-        { speaker: "leo", name: "Hero", text: "Say less, Mom. Time to dodge late fees, skip panic buys, and leave cardboard life behind!", voiceKey: "story_1_3" }
+        { speaker: "leo", name: "Leo", text: "Say less, Mom. Time to dodge late fees, skip panic buys, and leave cardboard life behind!", voiceKey: "story_1_3" }
       ]
     },
     {
       id: 2, unlockLevel: 5, title: "Ch.2: Intern to Mercenary", tag: "CORPORATE",
       scenes: [
         { speaker: "maya", name: "Maya", text: "Look who survived the café rush without crying over oat milk prices. Ready for the corporate zoo?", voiceKey: "story_2_1" },
-        { speaker: "brokely", name: "Brokely (Panic Mug)", text: "Buy the hype coin NOW! Everybody's rushing! Do not read the fine print!", voiceKey: "story_2_2" },
-        { speaker: "leo", name: "Hero", text: "Relax, Brokely. When everyone panics, I hold Zen and flex on the Burnout Banshees.", voiceKey: "story_2_3" }
+        { speaker: "brokely", name: "Brokely (Panic Mug)", text: "Buy the hype coin NOW, Leo! Everybody's rushing! Do not read the fine print!", voiceKey: "story_2_2" },
+        { speaker: "leo", name: "Leo", text: "Relax, Brokely. When everyone panics, I hold Zen and flex on the Burnout Banshees.", voiceKey: "story_2_3" }
       ]
     },
     {
@@ -99,14 +99,14 @@ window.HH_DATA = (() => {
       scenes: [
         { speaker: "boss", name: "Baron Crash", text: "How quaint... a student with a tailored jacket. Let's see how you handle my Recession Dragon!", voiceKey: "story_3_1" },
         { speaker: "maya", name: "Maya", text: "Three patient Golden Flex blasts crack his armor. Don't get baited by his fire waves!", voiceKey: "story_3_2" },
-        { speaker: "leo", name: "Hero", text: "First I slay the dragon. Then we book the rooftop table with extra guac.", voiceKey: "story_3_3" }
+        { speaker: "leo", name: "Leo", text: "First I slay the dragon. Then we book the rooftop table with extra guac.", voiceKey: "story_3_3" }
       ]
     },
     {
       id: 4, unlockLevel: 13, title: "Ch.4: Going Global", tag: "WORLD TOUR",
       scenes: [
-        { speaker: "narrator", name: "Narrator", text: "Wall Street fell silent. Now the whole globe wants a piece of that calm energy.", voiceKey: "story_4_1" },
-        { speaker: "mom", name: "Mom", text: "Look at my kid on a yacht... and still calling on Sundays. Keep your feet on the ground!", voiceKey: "story_4_2" },
+        { speaker: "narrator", name: "Narrator", text: "Leo conquered Wall Street. Now the whole globe wants a piece of his calm energy.", voiceKey: "story_4_1" },
+        { speaker: "mom", name: "Mom", text: "Look at my son on a yacht... and he still calls on Sundays. Keep your feet on the ground!", voiceKey: "story_4_2" },
         { speaker: "boss", name: "Baron Crash", text: "Enjoy the breeze, kid. Housing Bubbles and Central Bank Bulls are warming up!", voiceKey: "story_4_3" }
       ]
     },
@@ -114,8 +114,8 @@ window.HH_DATA = (() => {
       id: 5, unlockLevel: 17, title: "Ch.5: Sovereign Mogul", tag: "CITADEL",
       scenes: [
         { speaker: "boss", name: "Baron Crash", text: "Impossible! Nobody walks this calmly through my Black Swan Citadel!", voiceKey: "story_5_1" },
-        { speaker: "leo", name: "Hero", text: "You mistook patience for weakness, Baron. My Crash Sovereign crown is waiting upstairs.", voiceKey: "story_5_2" },
-        { speaker: "narrator", name: "Narrator", text: "Four floors left. One five-shield Sovereign Dragon. Stay steady, stay golden.", voiceKey: "story_5_3" }
+        { speaker: "leo", name: "Leo", text: "You mistook patience for weakness, Baron. My Crash Sovereign crown is waiting upstairs.", voiceKey: "story_5_2" },
+        { speaker: "narrator", name: "Narrator", text: "Four floors left. Stay steady, stay golden.", voiceKey: "story_5_3" }
       ]
     },
     {
@@ -123,7 +123,7 @@ window.HH_DATA = (() => {
       scenes: [
         { speaker: "maya", name: "Maya", text: "So you bought a rocket company with spare change? Watch out—AI Hype Drones are buzzing!", voiceKey: "story_6b_1" },
         { speaker: "brokely", name: "Brokely (Panic Mug)", text: "It has quantum in the name! Put our entire lunch money in before launch!", voiceKey: "story_6b_2" },
-        { speaker: "leo", name: "Hero", text: "Chill, mug. Read the Patent Trolls, dodge the meteors, and fly calm.", voiceKey: "story_6b_3" }
+        { speaker: "leo", name: "Leo", text: "Chill, mug. Read the Patent Trolls, dodge the meteors, and fly calm.", voiceKey: "story_6b_3" }
       ]
     },
     {
@@ -131,28 +131,67 @@ window.HH_DATA = (() => {
       scenes: [
         { speaker: "narrator", name: "Narrator", text: "Low gravity, high fees. Even the moon has a landlord demanding oxygen deposits.", voiceKey: "story_7_1" },
         { speaker: "boss", name: "Baron Crash", text: "Welcome to my Zero-G Casino! Try not to spin into bankruptcy!", voiceKey: "story_7_2" },
-        { speaker: "leo", name: "Hero", text: "Even in space, Baron... slow money wins every single hand.", voiceKey: "story_7_3" }
+        { speaker: "leo", name: "Leo", text: "Even in space, Baron... slow money wins every single hand.", voiceKey: "story_7_3" }
       ]
     },
     {
-      id: 8, unlockLevel: 29, title: "Ch.8: Galactic Reserve", tag: "FINAL SAGA",
+      id: 8, unlockLevel: 29, title: "Ch.8: Galactic Reserve", tag: "GALACTIC RESERVE",
       scenes: [
         { speaker: "boss", name: "Baron Crash", text: "Enough! I'm fusing with Cosmic Inflation itself! Seven shields of pure market chaos!", voiceKey: "story_8_1" },
         { speaker: "mom", name: "Mom", text: "You beat dorm ramen, taxes, and dragons. Don't stop now—breathe and take the crown!", voiceKey: "story_8_2" },
-        { speaker: "narrator", name: "Narrator", text: "Final four floors. Spinners, meteors, quantum wardens... and the Cosmic Dragon.", voiceKey: "story_8_3" }
+        { speaker: "narrator", name: "Narrator", text: "Spinners, meteors, quantum wardens…", voiceKey: "story_8_3" }
       ]
     },
     {
-      id: 9, unlockLevel: 33, title: "Ending: Galaxy Legend", tag: "TRUE ENDING",
+      id: 9, unlockLevel: 33, title: "Ch.9: One Last Token", tag: "NIGHT MARKET",
       scenes: [
-        { speaker: "maya", name: "Maya", text: "Zero panic. Seven shields shattered. You literally own three moons and a quiet penthouse.", voiceKey: "story_9_1" },
-        { speaker: "mom", name: "Mom", text: "I'm proud of you, beta. Now put a jacket on—space is chilly!", voiceKey: "story_9_2" },
-        { speaker: "leo", name: "Hero", text: "More money... to date hot mamas in every galaxy! Stay calm, legends!", voiceKey: "story_9_3" }
+        { speaker: "narrator", name: "Narrator", text: "Back home, the night market still smells like fried noodles and burnt wiring.", voiceKey: "story_9b_1" },
+        { speaker: "mom", name: "Mom", text: "Honey, the moon just charged me rent for my own noodle cart.", voiceKey: "story_9b_2" },
+        { speaker: "leo", name: "Leo", text: "Give me one token. I know where that arcade keeps the receipts.", voiceKey: "story_9b_3" }
+      ]
+    },
+    {
+      id: 10, unlockLevel: 37, title: "Ch.10: Cloud Capital", tag: "SKY PORT",
+      scenes: [
+        { speaker: "maya", name: "Maya", text: "The receipt came from a bank on a cloud. Even the elevator has surge pricing.", voiceKey: "story_10_1" },
+        { speaker: "boss", name: "Baron Crash", text: "Welcome aboard! Breathing is free until we reach cruising altitude.", voiceKey: "story_10_2" },
+        { speaker: "leo", name: "Leo", text: "Fine. I'll hold my breath and take the scenic route.", voiceKey: "story_10_3" }
+      ]
+    },
+    {
+      id: 11, unlockLevel: 41, title: "Ch.11: Liquid Assets", tag: "CORAL EXCHANGE",
+      scenes: [
+        { speaker: "narrator", name: "Narrator", text: "The cloud bank keeps its rainy day fund six miles underwater.", voiceKey: "story_11_1" },
+        { speaker: "maya", name: "Maya", text: "Found the ledger. Every noodle stall pays a satellite called the Golden Goose.", voiceKey: "story_11_2" },
+        { speaker: "leo", name: "Leo", text: "Then we're going fishing for the launch codes.", voiceKey: "story_11_3" }
+      ]
+    },
+    {
+      id: 12, unlockLevel: 45, title: "Ch.12: Return to Sender", tag: "ORBITAL RELAY",
+      scenes: [
+        { speaker: "boss", name: "Baron Crash", text: "You can own three moons and still owe me a convenience fee.", voiceKey: "story_12_1" },
+        { speaker: "maya", name: "Maya", text: "The satellite sends every bill twice. Turn that signal around.", voiceKey: "story_12_2" },
+        { speaker: "leo", name: "Leo", text: "One last delivery. A refund for the whole planet.", voiceKey: "story_12_3" }
+      ]
+    },
+    {
+      id: 13, unlockLevel: 49, title: "Ending: Keep the Change", tag: "TRUE ENDING",
+      scenes: [
+        { speaker: "narrator", name: "Narrator", text: "At dawn, every register on Earth rang in reverse.", voiceKey: "story_13_1" },
+        { speaker: "mom", name: "Mom", text: "Look at that. My first refund in thirty years. Hungry?", voiceKey: "story_13_2" },
+        { speaker: "leo", name: "Leo", text: "Two bowls, please. And this time, keep the change.", voiceKey: "story_13_3" }
       ]
     }
   ];
 
-  // 10 Visual Evolution Tiers (scales cleanly from L1 to L32!)
+  // The story ends at 48. The two extra map pages have no cutscenes or
+  // voice keys, so old saves keep their original ending and scene history.
+  const BONUS_CHAPTERS = [
+    { id: 13, unlockLevel: 49, title: "Encore I · Clocktower", tag: "CLOCKTOWER", bonus: true },
+    { id: 14, unlockLevel: 53, title: "Encore II · Aurora", tag: "AURORA", bonus: true }
+  ];
+
+  // Visual evolution tiers
   const STATUS_TIERS = [
     { level: 1, title: "Broke Ramen Student", short: "BROKE", power: 10, hair: "#3b2f2f", outfit: "#64748b", accent: "#94a3b8", prop: "noodle", aura: null, glow: 0, hat: null, shades: false, badge: "🍜" },
     { level: 2, title: "Coupon Warrior", short: "COUPON", power: 24, hair: "#3b2f2f", outfit: "#2563eb", accent: "#93c5fd", prop: "coupons", aura: null, glow: 0.1, hat: null, shades: false, badge: "✂️" },
@@ -195,7 +234,7 @@ window.HH_DATA = (() => {
     { id: "star", name: "Name a Star", icon: "🌟", cost: 5500, happy: 400, quip: "Official cosmic flex unlocked!" }
   ];
 
-  // 32 LEVELS across 8 CHAPTERS — featuring new Drone, Troll, Spinner, Meteor, Siren, Warden!
+  // Campaign levels
   const LEVELS = [
     // Ch.1: Ramen Chronicles
     {
@@ -719,7 +758,7 @@ window.HH_DATA = (() => {
       dips: [[210, 980], [270, 615], [210, 245]]
     },
     {
-      id: 32, chapter: 8, name: "Cosmic Inflation", subtitle: "ULTIMATE BOSS: 7 FLEX blasts!",
+      id: 32, chapter: 8, name: "Cosmic Inflation", subtitle: "COSMIC BOSS • Land 7 FLEX blasts!",
       height: 1020, reward: 1000000, bgmMood: "synth", isBoss: true, bossLabel: "COSMIC INFLATION", bossStyle: "cosmic",
       theme: { floorA: "#0f0c29", floorB: "#1a1446", wall: "#060414", trim: "#000000", accent: "#f43f5e", propType: "cosmic" },
       chillZones: [{ x: 90, y: 675, w: 96, h: 66, label: "STAR RUG" }, { x: 330, y: 675, w: 96, h: 66, label: "STAR RUG" }],
@@ -736,6 +775,419 @@ window.HH_DATA = (() => {
     }
   ];
 
+  // The refund trail. Each row is placed by hand in world space, with the
+  // spawn at height - 72 and the vault at y=74. Stalls use centre coordinates.
+  const districts = {
+    arcade:  ['#423550', '#2a283f', '#703b53', '#251932', '#ffb459'],
+    skyport: ['#f3e1bf', '#e2c89e', '#506578', '#293b4e', '#b45b28'],
+    reef:    ['#255362', '#143944', '#24454f', '#0d2635', '#76e2bb'],
+    relay:   ['#262d55', '#161837', '#35364d', '#101025', '#f9bf50'],
+    clocktower: ['#f7dfb3', '#d8a267', '#205653', '#243338', '#b34d2e'],
+    aurora:  ['#30527b', '#18294a', '#285e73', '#132740', '#8cf6d9']
+  };
+  function district(propType) {
+    const [floorA, floorB, wall, trim, accent] = districts[propType];
+    return { floorA, floorB, wall, trim, accent, propType };
+  }
+  const stall = (x, y, label, w = 100) => ({ x: x - w / 2, y: y - 15, w, h: 30, label });
+  const rest = (x, y, label) => ({ x, y, w: 94, h: 62, label });
+  const foe = (type, name, x, y, r, stats = {}) => ({ type, name, x, y, r, ...stats });
+  const wheel = (name, x, y, armLen, speed) => foe('spinner', name, x, y, 18, { armLen, speed });
+  const orbit = (type, name, cx, cy, rx, ry, speed) =>
+    foe(type, name, cx + rx, cy, 21, { cx, cy, rx, ry, speed });
+  const shot = (name, x, y, phase = 0) => foe('troll', name, x, y, 23, { cycle: 2.8, phase });
+  const dragon = (name, style, hp, cycle) => foe('dragon', name, 210, 260, 46, { style, hp, cycle });
+  const raider = (type, name, x, y) => foe(type, name, x, y, 20, { cycle: 3, extra: true });
+  const broadside = (type, name, side, y, phase = 0) =>
+    foe(type, name, side === 'left' ? 52 : 368, y, 24, { side, cycle: 2.8, phase });
+
+  LEVELS.push(
+    // 9. Borrow Zen from a lantern, duck behind cabinets, then read a feint.
+    {
+      id: 33, chapter: 9, name: "Lantern Row", subtitle: "Follow the lit lane to refill Zen.",
+      theme: district('arcade'), trap: 'LANTERN LANE', height: 1130, reward: 540000, bgmMood: "funk",
+      obstacles: [stall(210, 860, 'TOKENS', 126), stall(94, 625, 'NOODLES'), stall(326, 625, 'TEA'), stall(210, 370, 'CHANGE')],
+      chillZones: [rest(100, 740, 'STOOL'), rest(320, 470, 'TEA BREAK')],
+      enemies: [
+        foe('gremlin', 'Coin Slot', 100, 936, 20, { patrol: [[100,936],[320,936]], speed: 99 }),
+        foe('landlord', 'Cart Rent', 305, 765, 28, { cycle: 3.6 }),
+        wheel('Prize Wheel', 164, 510, 75, 1.55),
+        raider('influencer', 'Free Spins', 98, 285),
+        shot('Coin Return', 312, 213, 0.35)
+      ],
+      coins: [[110,980],[310,980],[318,690],[208,592],[92,502],[315,368],[212,224],[210,139]],
+      dips: [[206,760],[226,505],[106,355]], heals: [[100,740]]
+    },
+    {
+      id: 34, chapter: 9, name: "Penny Arcade", subtitle: "Use the cabinets for cover. Return a shot to stop the split.",
+      theme: district('arcade'), trap: 'BURNER LLC', height: 1190, reward: 600000, bgmMood: "funk",
+      obstacles: [stall(116, 963, 'CLAW'), stall(302, 799, 'PINBALL', 130), stall(95, 419, 'PRIZES'), stall(318, 315, 'SKEE BALL')],
+      chillZones: [rest(94, 820, 'BENCH'), rest(324, 423, 'SODA')],
+      enemies: [
+        raider('fragment', 'Penny Stock', 301, 973),
+        shot('Insert Coin', 104, 704),
+        broadside('bull', 'Tilt!', 'right', 548),
+        shot('Try Again', 300, 484, 0.6),
+        foe('warden', 'Extra Ball', 130, 251, 22, { ax: 130, ay: 251, bx: 290, by: 209, cycle: 2.9 })
+      ],
+      coins: [[273,1032],[210,898],[110,881],[98,619],[324,586],[204,440],[212,294],[210,145]],
+      dips: [[198,790],[210,552],[98,275]], heals: [[324,423]]
+    },
+    {
+      id: 35, chapter: 9, name: "The Hype Train", subtitle: "Watch the final glint. Parry the lender to break its links.",
+      theme: district('arcade'), trap: 'LANTERN LANE', height: 1310, reward: 680000, bgmMood: "synth",
+      obstacles: [stall(210, 1100, 'TICKETS', 148), stall(310, 855, 'SOLD OUT', 120), stall(116, 668, 'SNACKS', 124), stall(210, 422, 'STAGE', 152)],
+      chillZones: [rest(98, 882, 'LOUNGE'), rest(322, 551, 'BACKSTAGE')],
+      enemies: [
+        raider('influencer', 'Front Row', 312, 1034),
+        raider('syndicate', 'Ticket Fund', 176, 977),
+        foe('siren', 'Presale', 126, 764, 22, { pullRadius: 105 }),
+        raider('influencer', 'VIP Upgrade', 295, 675),
+        broadside('auditor', 'Ticket Scan', 'left', 508),
+        foe('landlord', 'Box Office', 220, 263, 30, { cycle: 3.4 })
+      ],
+      coins: [[210,1170],[95,1060],[315,956],[192,834],[273,741],[210,575],[96,449],[318,349],[211,155]],
+      dips: [[218,978],[212,671],[122,280]], heals: [[98,882],[322,551]]
+    },
+    {
+      id: 36, chapter: 9, name: "House of Tokens", subtitle: "Refill Zen in the lantern light. Land five Flex blasts.",
+      theme: district('arcade'), trap: 'LANTERN LANE', height: 980, reward: 1100000, bgmMood: "synth",
+      isBoss: true, bossLabel: "TOKEN KING", bossStyle: "lantern",
+      obstacles: [stall(202, 680, 'ARCADE', 128), stall(91, 425, 'CASH IN', 86), stall(329, 425, 'CASH OUT', 86)],
+      chillZones: [rest(99, 555, 'RAMEN'), rest(321, 555, 'TEA')],
+      enemies: [
+        dragon('Token King', 'lantern', 5, 3.5),
+        wheel('Jackpot', 210, 794, 75, 1.45),
+        raider('influencer', 'Pay to Win', 210, 497)
+      ],
+      coins: [[100,815],[320,815],[96,649],[324,649],[207,425],[96,347],[324,347],[210,137]],
+      dips: [[210,595],[155,360],[265,360]], heals: [[99,555],[321,555]]
+    },
+
+    // 10. The central updraft is a shortcut. The side routes offer refuge.
+    {
+      id: 37, chapter: 10, name: "Lift Dividend", subtitle: "Ride the centre gust. Step off for a breather.",
+      theme: district('skyport'), trap: 'JET STREAM', height: 1270, reward: 750000, bgmMood: "lofi",
+      obstacles: [stall(100, 1030, 'BAG DROP'), stall(320, 835, 'FUEL'), stall(100, 620, 'TOWER'), stall(320, 400, 'FIRST')],
+      chillZones: [rest(320, 958, 'LOUNGE'), rest(96, 473, 'BALCONY')],
+      enemies: [
+        orbit('drone', 'Cabin Bag', 212, 946, 104, 36, 1.95),
+        broadside('bull', 'Last Call', 'left', 770),
+        foe('meteor', 'Air Pocket', 213, 540, 39, { cycle: 3.1, phase: 0.5 }),
+        foe('imp', 'Legroom', 100, 344, 20, { speed: 96 }),
+        shot('Boarding Fee', 317, 223)
+      ],
+      coins: [[211,1126],[211,1003],[211,870],[211,729],[211,604],[211,470],[211,335],[211,159]],
+      dips: [[315,1060],[102,740],[321,309]], heals: [[96,473]]
+    },
+    {
+      id: 38, chapter: 10, name: "Cloud Cover", subtitle: "Stay in clear air. Cross the fog for a risky Dip.",
+      theme: district('skyport'), trap: 'BEAR FOG', height: 1180, reward: 820000, bgmMood: "lofi",
+      obstacles: [stall(305, 940, 'RUNWAY', 126), stall(98, 768, 'CABIN', 102), stall(317, 540, 'WING'), stall(94, 301, 'GATE')],
+      chillZones: [rest(157, 858, 'CLOUD 9'), rest(252, 405, 'CLEAR')],
+      enemies: [
+        foe('saturation', 'Condensation', 125, 974, 22, { minR: 22, maxR: 72, cycle: 3.9, phase: 0.9 }),
+        orbit('drone', 'Flyover', 210, 682, 124, 27, -1.9),
+        raider('leech', 'Air Tax', 104, 492),
+        broadside('auditor', 'Radar', 'right', 344, 0.25),
+        raider('fragment', 'Hail', 282, 220)
+      ],
+      coins: [[212,1031],[212,927],[250,794],[166,672],[201,532],[155,432],[248,276],[210,144]],
+      dips: [[333,849],[83,608],[327,286]], heals: [[252,405]]
+    },
+    {
+      id: 39, chapter: 10, name: "Surge Pricing", subtitle: "A gust can outrun the drones. Brake before the toll.",
+      theme: district('skyport'), trap: 'JET STREAM', height: 1380, reward: 910000, bgmMood: "funk",
+      obstacles: [stall(110, 1150, 'GATE A'), stall(310, 1150, 'GATE B'), stall(206, 805, 'TOLL', 118), stall(110, 578, 'FUEL'), stall(310, 578, 'CARGO'), stall(218, 355, 'BRIDGE', 120)],
+      chillZones: [rest(320, 966, 'SUN DECK'), rest(98, 471, 'PILOT')],
+      enemies: [
+        orbit('drone', 'Day Rate', 210, 1055, 123, 32, 2.3),
+        orbit('drone', 'Night Rate', 210, 914, 116, 35, -2.1),
+        foe('inflation', 'Jet Fuel', 107, 764, 26, { maxPrice: '499%', cycle: 3.6 }),
+        broadside('bull', 'Takeoff', 'right', 661, 0.5),
+        shot('Seat Fee', 312, 453),
+        raider('influencer', 'Gold Class', 138, 250)
+      ],
+      coins: [[210,1232],[212,1148],[102,977],[322,804],[203,678],[203,578],[201,446],[103,337],[210,143]],
+      dips: [[210,990],[115,663],[311,271]], heals: [[320,966],[98,471]]
+    },
+    {
+      id: 40, chapter: 10, name: "Cash Turbulence", subtitle: "Cut out of the jet stream and Flex the Sky Baron.",
+      theme: district('skyport'), trap: 'JET STREAM', height: 1050, reward: 1350000, bgmMood: "synth",
+      isBoss: true, bossLabel: "SKY BARON", bossStyle: "gale",
+      obstacles: [stall(112, 733, 'PORT'), stall(308, 733, 'STARBOARD'), stall(210, 444, 'HELM', 88)],
+      chillZones: [rest(108, 570, 'SAIL'), rest(312, 570, 'SAIL')],
+      enemies: [
+        dragon('Sky Baron', 'gale', 6, 3.35),
+        orbit('drone', 'Windfall', 210, 838, 130, 39, 2.25),
+        broadside('auditor', 'Air Traffic', 'left', 515, 0.35)
+      ],
+      coins: [[105,901],[315,901],[211,792],[211,676],[110,428],[310,428],[213,359],[210,136]],
+      dips: [[105,639],[315,639],[210,539]], heals: [[108,570],[312,570]]
+    },
+
+    // 11. Catch a bubble before crossing shark traffic or a siren's pull.
+    {
+      id: 41, chapter: 11, name: "Shell Company", subtitle: "Catch a drifting bubble for a shield before crossing the reef.",
+      theme: district('reef'), trap: 'AIR BUBBLE', height: 1160, reward: 970000, bgmMood: "lofi",
+      obstacles: [stall(300, 938, 'OYSTERS', 125), stall(99, 714, 'CORAL'), stall(288, 473, 'SHELLS', 141), stall(117, 303, 'KELP')],
+      chillZones: [rest(101, 909, 'COVE'), rest(112, 442, 'SAND BAR')],
+      enemies: [
+        orbit('shark', 'Loan Shark', 210, 824, 131, 40, 1.8),
+        foe('siren', 'Shell Song', 285, 694, 22, { pullRadius: 115 }),
+        raider('leech', 'Sand Dollar', 119, 580),
+        orbit('shark', 'Buyout', 210, 376, 121, 30, -2.1),
+        shot('Pearl Tax', 298, 236, 0.4)
+      ],
+      coins: [[135,1016],[209,927],[211,817],[211,688],[277,562],[114,503],[226,372],[206,222],[210,146]],
+      dips: [[324,786],[181,596],[77,222]], heals: [[101,909]]
+    },
+    {
+      id: 42, chapter: 11, name: "Offshore Account", subtitle: "Hold at the central vault to win back stolen coins.",
+      theme: district('reef'), trap: 'TRUST VAULT', height: 1250, reward: 1060000, bgmMood: "funk",
+      obstacles: [stall(210, 1007, 'SAFE', 134), stall(104, 801, 'PEARL'), stall(316, 801, 'PEARL'), stall(210, 455, 'ESCROW', 144), stall(326, 288, 'DEEDS')],
+      chillZones: [rest(320, 919, 'INLET'), rest(101, 392, 'HARBOR')],
+      enemies: [
+        raider('leech', 'Shell Tax', 96, 1032),
+        orbit('shark', 'Fund Manager', 210, 868, 110, 31, 2.25),
+        raider('leech', 'Sea Levy', 319, 670),
+        foe('landlord', 'Tide Lord', 87, 551, 29, { cycle: 3.45, phase: 0.45 }),
+        foe('creep', 'Gold Anchor', 314, 379, 22, { pullRadius: 111 }),
+        broadside('auditor', 'Leak Scan', 'left', 230)
+      ],
+      coins: [[305,1083],[94,922],[206,771],[305,732],[210,548],[120,480],[211,347],[127,261],[210,147]],
+      dips: [[210,909],[210,625],[322,460]], heals: [[101,392]]
+    },
+    {
+      id: 43, chapter: 11, name: "Short Squeeze", subtitle: "Hold against the current. Shield up for the narrow channel.",
+      theme: district('reef'), trap: 'AIR BUBBLE', height: 1360, reward: 1180000, bgmMood: "synth",
+      obstacles: [stall(122, 1115, 'WRECK', 136), stall(305, 909, 'ANCHOR', 124), stall(106, 725, 'HULL'), stall(314, 725, 'HULL'), stall(138, 498, 'WRECK', 158), stall(310, 294, 'REEF')],
+      chillZones: [rest(100, 938, 'LAGOON'), rest(325, 471, 'CABIN')],
+      enemies: [
+        foe('siren', 'Bait', 303, 1142, 24, { pullRadius: 125 }),
+        orbit('shark', 'Futures', 210, 1014, 116, 38, 2.3),
+        shot('Depth Fee', 107, 832),
+        raider('fragment', 'Microloan', 292, 641),
+        foe('siren', 'Call Option', 101, 571, 23, { pullRadius: 115 }),
+        orbit('shark', 'Insider', 210, 384, 130, 32, -2.35),
+        raider('syndicate', 'Reef Fund', 133, 250)
+      ],
+      coins: [[209,1210],[323,1034],[216,946],[205,834],[209,724],[105,652],[319,564],[225,392],[98,302],[209,144]],
+      dips: [[193,1010],[212,624],[259,213]], heals: [[100,938],[325,471]]
+    },
+    {
+      id: 44, chapter: 11, name: "The Black Ledger", subtitle: "Cross the shark patrol with a bubble and recover the codes.",
+      theme: district('reef'), trap: 'AIR BUBBLE', height: 1090, reward: 1750000, bgmMood: "synth",
+      isBoss: true, bossLabel: "DEEP DEBT", bossStyle: "abyss",
+      obstacles: [stall(210, 792, 'SUB', 116), stall(102, 555, 'CORAL', 96), stall(318, 555, 'CORAL', 96)],
+      chillZones: [rest(93, 658, 'VENT'), rest(327, 658, 'VENT')],
+      enemies: [
+        dragon('Deep Debt', 'abyss', 6, 3.2),
+        orbit('shark', 'Debt Buyer', 210, 724, 138, 26, 2.3),
+        raider('leech', 'Undertow', 307, 449)
+      ],
+      coins: [[105,935],[315,935],[94,790],[327,790],[210,643],[210,512],[97,417],[324,360],[210,139]],
+      dips: [[211,695],[211,440],[170,345]], heals: [[93,658],[327,658]]
+    },
+
+    // 12. Build Flex on the signal, send back a summons, reverse the fee relay.
+    {
+      id: 45, chapter: 12, name: "Uplink Fees", subtitle: "Touch a moving beacon to charge Flex. Break the gold tether.",
+      theme: district('relay'), trap: 'SATELLITE', height: 1250, reward: 1290000, bgmMood: "synth",
+      obstacles: [stall(211, 1001, 'MODEM'), stall(111, 778, 'DISK'), stall(302, 606, 'DISH', 120), stall(147, 351, 'NODE', 162)],
+      chillZones: [rest(98, 915, 'REBOOT'), rest(310, 421, 'CACHE')],
+      enemies: [
+        raider('syndicate', 'Bandwidth', 306, 959),
+        shot('Packet Tax', 255, 820, 0.3),
+        raider('fragment', 'Spam', 82, 656),
+        wheel('Router', 149, 496, 81, 1.72),
+        foe('warden', 'Firewall', 280, 306, 23, { ax: 280, ay: 306, bx: 124, by: 212, cycle: 2.55 }),
+        raider('influencer', 'Viral Ad', 311, 178)
+      ],
+      coins: [[210,1092],[108,1002],[315,881],[213,737],[151,589],[249,493],[318,338],[201,229],[210,148]],
+      dips: [[204,910],[206,647],[96,439]], heals: [[98,915]]
+    },
+    {
+      id: 46, chapter: 12, name: "Double Billing", subtitle: "Turn the audit beam back on the collectors with a Calm Parry.",
+      theme: district('relay'), trap: 'AUDIT LASER', height: 1280, reward: 1430000, bgmMood: "funk",
+      obstacles: [stall(110, 1060, 'SEND'), stall(310, 1060, 'REPLY'), stall(212, 877, 'CIPHER', 120), stall(212, 405, 'CODE', 112), stall(309, 236, 'PORT', 90)],
+      chillZones: [rest(97, 902, 'RESET'), rest(323, 449, 'BACKUP')],
+      enemies: [
+        shot('First Notice', 306, 956),
+        raider('influencer', 'Reminder', 123, 769),
+        raider('fragment', 'Copy Fee', 324, 624),
+        shot('Final Notice', 107, 477, 0.6),
+        broadside('bull', 'Collections', 'right', 334),
+        foe('meteor', 'Overdue', 155, 222, 42, { cycle: 3.15, phase: 1 })
+      ],
+      coins: [[210,1147],[210,1040],[324,873],[205,735],[151,568],[317,525],[100,359],[216,254],[210,145]],
+      dips: [[209,951],[102,649],[320,662]], heals: [[97,902],[323,449]]
+    },
+    {
+      id: 47, chapter: 12, name: "Signal Jam", subtitle: "Burst the leeches before they drain your satellite charge.",
+      theme: district('relay'), trap: 'SATELLITE', height: 1450, reward: 1600000, bgmMood: "synth",
+      obstacles: [stall(299, 1222, 'RELAY 1', 140), stall(117, 1007, 'RELAY 2', 136), stall(308, 786, 'RELAY 3', 120), stall(210, 568, 'UPLINK', 148), stall(97, 335, 'WEST', 96), stall(323, 335, 'EAST', 96)],
+      chillZones: [rest(321, 1039, 'RESET'), rest(100, 682, 'RESYNC')],
+      enemies: [
+        raider('leech', 'Overage', 105, 1220),
+        broadside('auditor', 'Line Check', 'right', 1120),
+        orbit('drone', 'Orbiter', 210, 893, 133, 38, 2.28),
+        raider('syndicate', 'Cartel', 218, 742),
+        raider('leech', 'Data Cap', 314, 626),
+        foe('landlord', 'Gatekeeper', 130, 452, 30, { cycle: 3.25, phase: 0.8 }),
+        shot('Disconnect', 295, 225, 0.1)
+      ],
+      coins: [[206,1302],[187,1183],[214,1086],[259,969],[103,900],[209,805],[321,709],[102,560],[278,449],[210,329],[210,141]],
+      dips: [[308,1130],[157,774],[214,488],[100,238]], heals: [[321,1039],[100,682]]
+    },
+    {
+      id: 48, chapter: 12, name: "The Golden Goose", subtitle: "Final broadcast! Use the beacons to land seven Flex blasts.",
+      theme: district('relay'), trap: 'SATELLITE', height: 1140, reward: 3000000, bgmMood: "synth",
+      isBoss: true, bossLabel: "GOLDEN GOOSE", bossStyle: "eclipse",
+      obstacles: [stall(106, 884, 'SEND'), stall(314, 884, 'RECEIVE'), stall(210, 701, 'RELAY', 106), stall(100, 479, 'DISH', 90), stall(320, 479, 'DISH', 90)],
+      chillZones: [rest(92, 616, 'RETURN'), rest(328, 616, 'REFUND')],
+      enemies: [
+        dragon('Golden Goose', 'eclipse', 7, 3.05),
+        shot('Late Notice', 294, 789, 0.6),
+        raider('fragment', 'Split Bill', 121, 765)
+      ],
+      coins: [[112,989],[308,989],[210,908],[210,817],[101,700],[319,700],[210,534],[100,388],[320,388],[210,141]],
+      dips: [[210,623],[210,441],[158,351],[262,351]], heals: [[92,616],[328,616]]
+    }
+  );
+
+  // Encore. Leave the entire swing of each hand or the track of each
+  // star clear of solid cover. The same positions drive art and contact.
+  const dial = (x, y, r, speed, phase = 0) => ({ x, y, r, speed, phase });
+  const track = (y, speed, phase = 0, span = 125) => ({ y, speed, phase, span });
+  const rematch = (name, style, hp, cycle) => ({ ...dragon(name, style, hp, cycle), rematch: true });
+  LEVELS.push(
+    {
+      id: 49, chapter: 13, name: "The Time Loan", subtitle: "HOLD on a sweeping hand for Flex. Miss and Rush climbs.",
+      theme: district('clocktower'), trap: 'MINUTE HAND', height: 1280, reward: 1750000, bgmMood: "lofi",
+      dials: [dial(210, 1010, 126, 1.1, 0.3), dial(145, 652, 108, -1.3), dial(270, 318, 102, 1.35, 1.5)],
+      obstacles: [stall(102, 828, 'SPRING'), stall(318, 828, 'WINDER'), stall(208, 473, 'BELL', 132)],
+      chillZones: [rest(322, 665, 'TIME OUT'), rest(95, 347, 'TEA')],
+      enemies: [
+        foe('gremlin', 'Overtime', 91, 913, 20, { patrol: [[91,913],[329,913]], speed: 130 }),
+        shot('Fine Print', 281, 760, .3),
+        raider('fragment', 'Seconds', 168, 591),
+        broadside('auditor', 'Punch Card', 'right', 405, .2),
+        foe('landlord', 'Late Fee', 116, 225, 27, { cycle: 3.3 })
+      ],
+      coins: [[210,1145],[124,1032],[303,981],[210,846],[156,739],[252,605],[107,473],[315,387],[212,254],[210,140]],
+      dips: [[250,945],[93,582],[329,262]], heals: [[322,665],[95,347]]
+    },
+    {
+      id: 50, chapter: 13, name: "Double Shift", subtitle: "Cross the gap between counter-rotating hands. HOLD to bank time.",
+      theme: district('clocktower'), trap: 'MINUTE HAND', height: 1370, reward: 1875000, bgmMood: "funk",
+      dials: [dial(121, 963, 85, 1.6), dial(299, 963, 85, -1.6, Math.PI),
+              dial(121, 522, 85, -1.8, 1.3), dial(299, 522, 85, 1.8, .45)],
+      obstacles: [stall(210, 1150, 'OVERTIME', 132), stall(117, 777, 'DAY SHIFT', 126), stall(303, 777, 'NIGHT', 126),
+        stall(210, 324, 'PAY SLIP', 150)],
+      chillZones: [rest(102, 655, 'LUNCH'), rest(319, 406, 'NAP')],
+      enemies: [
+        orbit('drone', 'Hour Hand', 210, 1071, 131, 24, 2.2),
+        raider('leech', 'Time Theft', 311, 868),
+        shot('Deadline', 144, 686, .35),
+        broadside('bull', 'Clock Out', 'left', 577),
+        raider('influencer', 'Grindset', 90, 359),
+        foe('warden', 'Timekeeper', 313, 228, 22, { ax: 313, ay: 228, bx: 106, by: 211, cycle: 2.52 })
+      ],
+      coins: [[122,1222],[308,1161],[210,1074],[182,928],[210,805],[298,693],[164,582],[213,440],[106,316],[295,239],[210,145]],
+      dips: [[72,990],[312,575],[325,322]], heals: [[102,655],[319,406]]
+    },
+    {
+      id: 51, chapter: 13, name: "Compound Interest", subtitle: "Cool your Rush on each hand before the next collector arrives.",
+      theme: district('clocktower'), trap: 'MINUTE HAND', height: 1470, reward: 2050000, bgmMood: "synth",
+      dials: [dial(143, 1195, 103, -1.85), dial(276, 863, 103, 1.92, .55), dial(143, 538, 102, -2.05, 1.9)],
+      obstacles: [stall(321, 1180, 'TICK'), stall(107, 1026, 'TOCK'), stall(98, 836, 'HOURS'),
+        stall(313, 711, 'GEARS', 124), stall(320, 511, 'CHIME'), stall(127, 326, 'CUCKOO', 132)],
+      chillZones: [rest(307, 1025, 'RESET'), rest(88, 689, 'PAUSE')],
+      enemies: [
+        raider('syndicate', 'Time Bank', 275, 1290),
+        broadside('auditor', 'Bell Curve', 'left', 1100, .35),
+        foe('siren', 'Snooze', 314, 923, 22, { pullRadius: 116 }),
+        shot('Watch Dog', 112, 746, .45),
+        orbit('drone', 'Flywheel', 210, 601, 136, 40, -2.3),
+        raider('leech', 'Minute Tax', 238, 411),
+        foe('meteor', 'Hammer', 290, 246, 41, { cycle: 2.95, phase: .75 })
+      ],
+      coins: [[210,1326],[83,1177],[214,1086],[296,953],[193,831],[118,757],[204,617],[124,463],[290,361],[193,233],[210,146]],
+      dips: [[170,1127],[343,844],[96,550],[307,287]], heals: [[307,1025],[88,689]]
+    },
+    {
+      id: 52, chapter: 13, name: "The Thirteenth Hour", subtitle: "Catch the hands to charge Flex. Dodge the king’s fault lines.",
+      theme: district('clocktower'), trap: 'MINUTE HAND', height: 1170, reward: 3200000, bgmMood: "synth",
+      isBoss: true, rematch: true, bossStyle: 'obsidian', bossLabel: 'CLOCKWORK KING',
+      dials: [dial(210, 927, 108, 1.35), dial(144, 363, 94, -1.42), dial(313, 365, 68, 1.78, 2.4)],
+      obstacles: [stall(112, 764, 'PAST'), stall(308, 764, 'FUTURE'), stall(210, 542, 'PRESENT', 116)],
+      chillZones: [rest(98, 624, 'RESET'), rest(322, 624, 'RESET')],
+      enemies: [rematch('Clockwork King', 'obsidian', 7, 3.2),
+        raider('influencer', 'Last Minute', 302, 851), orbit('drone', 'Pendulum', 210, 684, 134, 27, 2.3)],
+      coins: [[129,1015],[290,1015],[210,809],[210,715],[252,608],[92,504],[319,508],[177,345],[316,268],[210,140]],
+      dips: [[210,974],[208,655],[113,411],[352,399]], heals: [[98,624],[322,624]]
+    },
+    {
+      id: 53, chapter: 14, name: "First Light", subtitle: "Link two different stars in 5 seconds for a shield and Flex.",
+      theme: district('aurora'), trap: 'STAR LINK', height: 1280, reward: 2150000, bgmMood: "lofi",
+      tracks: [track(1065, 1), track(827, 1.05, .95), track(559, 1.25, 2.6), track(289, 1.3, 4.2)],
+      obstacles: [stall(112, 943, 'FROST'), stall(308, 943, 'FLARE'), stall(210, 675, 'NORTH', 120),
+        stall(105, 416, 'ICE'), stall(315, 416, 'ICE')],
+      chillZones: [rest(94, 750, 'CABIN'), rest(326, 492, 'FIRE')],
+      enemies: [raider('fragment', 'Snow Day', 319, 888), broadside('bull', 'Sled', 'left', 793),
+        shot('Snowball', 298, 609), raider('syndicate', 'Tour Fee', 128, 496),
+        orbit('drone', 'Aurora Tour', 210, 335, 123, 28, 2.2),
+        foe('landlord', 'North Pole', 106, 206, 26, { cycle: 3.42 })],
+      coins: [[210,1148],[94,1018],[211,945],[316,886],[200,779],[102,673],[215,617],[235,514],[209,416],[130,246],[210,147]],
+      dips: [[311,1125],[331,666],[102,348]], heals: [[94,750],[326,492]]
+    },
+    {
+      id: 54, chapter: 14, name: "Icebreaker", subtitle: "Chase the next star across open ice. Shield up for the patrol.",
+      theme: district('aurora'), trap: 'STAR LINK', height: 1380, reward: 2280000, bgmMood: "funk",
+      tracks: [track(1154, 1.22, 1.1), track(899, -1.42, 1.55), track(646, 1.48, .65), track(353, -1.54, 2.5)],
+      obstacles: [stall(121, 1050, 'WHALE', 132), stall(296, 780, 'PORT', 140), stall(119, 510, 'FLOE', 140), stall(309, 229, 'DOCK')],
+      chillZones: [rest(308, 1040, 'DECK'), rest(98, 720, 'LOOKOUT')],
+      enemies: [
+        shot('Black Ice', 101, 1205), orbit('shark', 'Ice Loan', 210, 954, 136, 34, 2.4),
+        raider('leech', 'Heat Loss', 142, 817), broadside('auditor', 'Fog Lamp', 'right', 595, .5),
+        orbit('shark', 'Snow Loan', 211, 412, 116, 36, -2.28),
+        raider('influencer', 'Polar Plunge', 142, 241)
+      ],
+      coins: [[210,1232],[305,1104],[211,1034],[143,957],[92,812],[214,704],[302,557],[213,487],[304,412],[100,311],[209,140]],
+      dips: [[91,1113],[331,856],[95,605],[263,280]], heals: [[308,1040],[98,720]]
+    },
+    {
+      id: 55, chapter: 14, name: "Polar Freight", subtitle: "Chain stars past the toll booths. Save a shield for the last lane.",
+      theme: district('aurora'), trap: 'STAR LINK', height: 1510, reward: 2500000, bgmMood: "synth",
+      tracks: [track(1322, 1.44), track(1050, -1.48, 1), track(764, 1.6, 2), track(554, 1.68, 3), track(282, -1.72, 4)],
+      obstacles: [stall(210, 1182, 'TICKET', 144), stall(104, 892, 'WEST'), stall(316, 892, 'EAST'),
+        stall(210, 665, 'TOLL', 122), stall(106, 426, 'ARRIVE'), stall(314, 426, 'DEPART')],
+      chillZones: [rest(103, 985, 'STOVE'), rest(312, 680, 'CABIN')],
+      enemies: [
+        orbit('drone', 'Ticket Check', 210, 1256, 131, 29, 2.2),
+        raider('leech', 'Ticket Stub', 307, 1117), broadside('bull', 'Freight', 'left', 961, .3),
+        shot('Snow Plow', 110, 802, .35), raider('syndicate', 'Day Pass', 140, 612),
+        foe('siren', 'Whistle', 301, 492, 23, { pullRadius: 127 }),
+        broadside('auditor', 'Last Stop', 'right', 251)
+      ],
+      coins: [[210,1380],[102,1278],[324,1175],[215,1008],[210,906],[323,821],[110,682],[207,611],[211,429],[106,240],[210,145]],
+      dips: [[85,1168],[309,990],[130,812],[311,346]], heals: [[103,985],[312,680]]
+    },
+    {
+      id: 56, chapter: 14, name: "Midnight Sun", subtitle: "Link stars to brave the gravity well. Win the Polar Crown.",
+      theme: district('aurora'), trap: 'STAR LINK', height: 1210, reward: 5000000, bgmMood: "synth",
+      isBoss: true, rematch: true, bossStyle: 'cosmic', bossLabel: 'MIDNIGHT SUN',
+      tracks: [track(1016, 1.32, 1), track(771, -1.36), track(465, 1.42, .8), track(330, -1.5, 2.4)],
+      obstacles: [stall(212, 894, 'SOLSTICE', 118), stall(114, 632, 'DAWN'), stall(306, 632, 'DUSK')],
+      chillZones: [rest(102, 551, 'GLACIER'), rest(318, 551, 'GLACIER')],
+      enemies: [rematch('Midnight Sun', 'cosmic', 8, 3.1),
+        orbit('drone', 'Equinox', 210, 950, 127, 19, 2.4), raider('leech', 'Sun Spot', 287, 717)],
+      coins: [[210,1076],[87,974],[329,906],[124,829],[210,685],[210,588],[182,522],[314,418],[105,248],[210,142]],
+      dips: [[204,974],[314,829],[260,395],[148,395]], heals: [[102,551],[318,551]]
+    }
+  );
+
   const TROPHIES = [
     { id: "first_win", icon: "🍜", name: "Ramen Survivor", desc: "Clear Level 1" },
     { id: "zen_win", icon: "🧘", name: "Ice Veins", desc: "Win with zero Panic!" },
@@ -751,6 +1203,12 @@ window.HH_DATA = (() => {
     { id: "moonwalker", icon: "🌙", name: "Moonwalker", desc: "Clear Level 28" },
     { id: "avatar_fan", icon: "🎭", name: "Squad Goals", desc: "Unlock 4 Avatars" },
     { id: "cosmic_god", icon: "👑", name: "Galaxy Legend", desc: "Beat Cosmic Boss L32" },
+    { id: "night_shift", icon: "🏮", name: "Night Shift", desc: "Find the arcade receipts in L36" },
+    { id: "cloud_nine", icon: "☁️", name: "Cloud Nine", desc: "Ground the Sky Baron in L40" },
+    { id: "deep_diver", icon: "🐚", name: "Deep Diver", desc: "Recover the launch codes in L44" },
+    { id: "debt_free", icon: "📡", name: "Debt Free", desc: "Return every fee in L48" },
+    { id: "time_keeper", icon: "⏳", name: "Borrowed Time", desc: "Stop the Clockwork King in L52" },
+    { id: "polar_star", icon: "🌠", name: "Polar Crown", desc: "Outshine the Midnight Sun in L56" },
     { id: "end_w3", icon: "♾️", name: "Grind Rookie", desc: "Reach Endless Wave 3" },
     { id: "end_w5", icon: "🔥", name: "Boss Breaker", desc: "Clear Endless Boss W5" },
     { id: "end_w10", icon: "🌌", name: "Infinite Legend", desc: "Reach Endless Wave 10" }
@@ -984,12 +1442,17 @@ window.HH_DATA = (() => {
     const diff = Math.min(1, (w - 1) / 20);
     const reward = Math.round(160 * Math.pow(1.22, Math.min(w - 1, 20)) + w * 45);
 
-    const bossStyles = ["crimson", "obsidian", "cosmic"];
+    // Keep the seven-boss cycle stable for Daily seeds and saved Endless
+    // runs. The rematches depend on their hand-built dial and star paths.
+    const bosses = LEVELS.filter(level => level.isBoss && !level.rematch);
     const bossIdx = Math.floor(w / 5) - 1;
-    const bossStyle = bossStyles[bossIdx % 3];
-    const bossThemeProps = { crimson: "rooftop", obsidian: "orbital", cosmic: "cosmic" };
+    const boss = bosses[Math.max(0,bossIdx) % bosses.length];
+    const bossStyle = boss.bossStyle;
+    const bossThemeProps = { crimson:"rooftop", obsidian:"orbital", cosmic:"cosmic" };
     const themeObj = isBoss
-      ? (ENDLESS_THEMES.find((t) => t.theme.propType === bossThemeProps[bossStyle]) || ENDLESS_THEMES[w % ENDLESS_THEMES.length])
+      ? (boss.id > 32
+        ? {theme:boss.theme, chill:boss.chillZones[0].label, labels:[boss.obstacles[0].label]}
+        : ENDLESS_THEMES.find(t => t.theme.propType === bossThemeProps[bossStyle]))
       : ENDLESS_THEMES[(w - 1) % ENDLESS_THEMES.length];
 
     const height = isBoss ? 940 : Math.min(1120, 860 + Math.min(260, (w - 1) * 20));
@@ -1000,8 +1463,8 @@ window.HH_DATA = (() => {
     const vaultPt = { x: 210, y: 74, r: 48 };
 
     if (isBoss) {
-      const bossHp = Math.min(8, 2 + Math.floor(w / 5));
-      const bossLabel = "WAVE " + w + " BOSS";
+      const bossHp = Math.min(4, 2 + Math.floor(w / 5));
+      const bossLabel = boss.bossLabel;
       chillZones.push(
         { x: 92, y: 615, w: 94, h: 66, label: themeObj.chill },
         { x: 328, y: 615, w: 94, h: 66, label: themeObj.chill }
@@ -1043,8 +1506,8 @@ window.HH_DATA = (() => {
         isBoss: true,
         wave: w,
         chapter: 0,
-        name: "Wave " + w + " • " + themeObj.name,
-        subtitle: "BOSS FLOOR: " + bossHp + " FLEX blasts!",
+        name: "Wave " + w + " • " + boss.name,
+        subtitle: bossLabel + " · " + bossHp + " FLEX blasts!",
         bossLabel,
         bossStyle,
         height,
@@ -1212,6 +1675,7 @@ window.HH_DATA = (() => {
     VOICE_QUIPS,
     AVATARS,
     STORY_CHAPTERS,
+    BONUS_CHAPTERS,
     STATUS_TIERS,
     LIFE_UPGRADES,
     LIFE_TREATS,

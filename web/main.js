@@ -1,10 +1,11 @@
-/* Hold & Hustle v4.0 — Main Controller: 32 Levels, Endless Mode, 8 Chapters + Ending, 6 Avatars, 14 Upgrades & 17 Trophies */
+/* Hold & Hustle — menus, saves, run lifecycle and input */
 'use strict';
 
 (() => {
   const DATA = window.HH_DATA;
   const ART = window.HH_ART;
   const AUDIO = window.HH_AUDIO;
+  const RUNS = window.HH_RUNS;
   const ENGINE = window.HH_ENGINE;
 
   const SAVE_KEY = 'hold_and_hustle_save_v1';
@@ -44,7 +45,9 @@
       brand: 0, luck: 0, shoes: 0, aura: 0
     },
     controls: JSON.parse(JSON.stringify(DEFAULT_CONTROLS)),
-    prefs: { sfx: true, music: true, voice: true, voiceStyle: 'studio' }
+    vfx: 1,
+    peek: true,
+    prefs: { haptics: true, highContrast: false, subtitles: true, voiceFrequency: 'normal', musicVolume: 1, sfxVolume: 1, voiceVolume: 1, sfx: true, music: true, voice: true, voiceStyle: 'studio' }
   };
 
   function hasNative() {
@@ -131,30 +134,61 @@
   }
 
   function persistSave() {
+    const str = JSON.stringify(state);
+    let saved = false;
+    try { localStorage.setItem(SAVE_KEY, str); saved = true; } catch (_) {}
     try {
-      const str = JSON.stringify(state);
-      localStorage.setItem(SAVE_KEY, str);
-      if (hasNative() && window.AndroidBridge.saveState) window.AndroidBridge.saveState(str);
+      if (hasNative() && window.AndroidBridge.saveState) {
+        window.AndroidBridge.saveState(str);
+        saved = true;
+      }
     } catch (_) {}
+    return saved;
   }
 
   const state = loadSave();
-  AUDIO.setPrefs(state.prefs);
+  const finale = DATA.STORY_CHAPTERS[DATA.STORY_CHAPTERS.length - 1];
+  const storyGoal = finale.unlockLevel - 1;
+  const crownGoal = 56;
+  const chapters = DATA.STORY_CHAPTERS.slice(0,-1).concat(DATA.BONUS_CHAPTERS);
+  // The v6 credits and the new chapter at 33 share id 9. Allow the new story to play.
+  if (state.maxLevelUnlocked === 32 && state.clearedLevels.includes(32)) {
+    state.maxLevelUnlocked = 33;
+    state.seenChapters = state.seenChapters.filter(id => id !== 9);
+    persistSave();
+  }
+  // A v9 save can reach the story's last floor without beating it. Only
+  // completed saves advance to the first bonus level during migration.
+  if (state.maxLevelUnlocked === storyGoal && state.clearedLevels.includes(storyGoal)) {
+    state.maxLevelUnlocked = DATA.BONUS_CHAPTERS[0].unlockLevel;
+    persistSave();
+  }
+  ART.polarCrown = state.clearedLevels.includes(crownGoal);
+  const channels = ['music', 'sfx', 'voice'];
+  const unit = n => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+  state.vfx = unit(state.vfx);
+  for (const k of channels) state.prefs[k + 'Volume'] = unit(state.prefs[k + 'Volume']);
+  let muted = false;
+  function applyAudio() {
+    AUDIO.setPrefs(muted ? { ...state.prefs, sfx: false, music: false, voice: false } : state.prefs);
+  }
+  applyAudio();
+  HH_ACCESS.apply(state.prefs);
 
   const $ = (id) => document.getElementById(id);
   const gameCanvas = $('game-canvas');
-  const gCtx = gameCanvas.getContext('2d');
-  const titleCanvas = $('title-canvas');
-  const tCtx = titleCanvas.getContext('2d');
+  const gCtx = gameCanvas.getContext('2d', { alpha: false });
   const lifeCanvas = $('life-canvas');
   const lCtx = lifeCanvas.getContext('2d');
   const resCanvas = $('result-canvas');
   const rCtx = resCanvas.getContext('2d');
-  const storyCanvas = $('story-canvas');
-  const sCtx = storyCanvas.getContext('2d');
 
   const screens = {
     title: $('screen-title'),
+    daily: $('screen-daily'),
+    boss: $('screen-boss'),
+    records: $('screen-records'),
+    continue: $('screen-continue'),
     avatars: $('screen-avatars'),
     levels: $('screen-levels'),
     chapters: $('screen-chapters'),
@@ -167,6 +201,22 @@
   let mode = 'title';
   let currentLevel = 1;
   let isEndlessRun = false;
+  let run = null;
+  let dailyPreview = null;
+  const utcDate = () => new Date().toISOString().slice(0, 10);
+  function bestWave() {
+    if (!run || !run.daily) return state.endlessBestWave || 0;
+    return state.dailyBest && state.dailyBest.seed === run.seed ? state.dailyBest.wave : 0;
+  }
+  function recordWave(wave, cash = 0) {
+    if (run && run.daily) {
+      const prev = state.dailyBest && state.dailyBest.seed === run.seed ? state.dailyBest : {};
+      state.dailyBest = { seed: run.seed, wave: Math.max(prev.wave || 0, wave), cash: Math.max(prev.cash || 0, cash) };
+    } else {
+      state.endlessBestWave = Math.max(bestWave(), wave);
+      state.endlessBestCash = Math.max(state.endlessBestCash || 0, cash);
+    }
+  }
   let endlessStartBestWave = 0;
   let endlessRunNewTrophies = [];
   let session = null;
@@ -175,7 +225,15 @@
   let lastFrameTs = 0;
   let canvasW = 0, canvasH = 0;
   let activeStory = null; // { chapter, sceneIdx, onDone }
-  let avatarCanvases = []; // [{ id, ctx, unlocked }]
+  let practice = false;
+  let mapChapter = 1;
+  const portraits = ['leo','maya','chai','raja','nova','rex','mom','boss','dragon'];
+  function portrait(el, speaker) {
+    const index = portraits.indexOf(speaker);
+    el.classList.toggle('hidden', index < 0);
+    if (index < 0) return;
+    el.style.backgroundPosition = (index % 3) * 50 + '% ' + Math.floor(index / 3) * 50 + '%';
+  }
   let layoutReturnMode = 'title'; // 'title' | 'pause'
   let layoutStartSnapshot = '';
   let activeDrag = null; // { key, el, pointerId, offsetX, offsetY }
@@ -291,51 +349,199 @@
     $('layout-bar').classList.toggle('hidden', !isLayout);
     $('subtitle-banner').classList.toggle('modal-toast', !inGame);
     if (inGame || isLayout) applyControlsLayout();
+    if (name !== 'result') {
+      $('joke-replay').onclick = null;
+      $('joke-panel').classList.add('hidden');
+    }
   }
 
+  // One mixer serves the title and pause screens. Quick mute is session-only.
+  for (const [key, label] of [['music','Music'], ['sfx','Effects'], ['voice','Voice'], ['vfx','VFX']]) {
+    const visual = key === 'vfx';
+    const row = document.createElement('div');
+    row.className = 'mix-row';
+    row.innerHTML = (visual ? '<label for="mix-vfx">VFX</label>' :
+      `<button id="tog-${key}" type="button" aria-label="Toggle ${label}">${label}</button>`) +
+      `<input type="range" min="0" max="100" step="1" aria-label="${label} level" id="mix-${key}"><output id="pct-${key}" for="mix-${key}"></output>`;
+    $('mixer').appendChild(row);
+    const slider = $('mix-' + key);
+    slider.addEventListener('input', () => {
+      const amount = Number(slider.value) / 100;
+      if (visual) state.vfx = amount;
+      else {
+        state.prefs[key + 'Volume'] = amount;
+        if (amount) state.prefs[key] = true;
+        muted = false;
+        applyAudio();
+        AUDIO.unlock();
+      }
+      refreshPrefsButtons();
+    });
+    slider.addEventListener('change', persistSave);
+    if (!visual) $('tog-' + key).addEventListener('click', () => {
+      state.prefs[key] = !state.prefs[key];
+      if (state.prefs[key] && !state.prefs[key + 'Volume']) state.prefs[key + 'Volume'] = 1;
+      muted = false;
+      applyAudio();
+      AUDIO.unlock();
+      refreshPrefsButtons();
+      persistSave();
+      AUDIO.sfxClick();
+    });
+  }
+  $('peek').addEventListener('change', () => { state.peek = $('peek').checked; persistSave(); });
+
+  for (const key of ['reduceMotion','highContrast','haptics']) {
+    $(key).onchange = () => {
+      state.prefs[key] = $(key).checked;
+      HH_ACCESS.apply(state.prefs);
+      applyAudio();
+      persistSave();
+    };
+  }
   function refreshPrefsButtons() {
-    const map = [
-      ['tog-sfx', 'sfx', 'SFX'], ['p-tog-sfx', 'sfx', 'SFX'],
-      ['tog-music', 'music', 'MUSIC'], ['p-tog-music', 'music', 'MUSIC'],
-      ['tog-voice', 'voice', 'VOICE'], ['p-tog-voice', 'voice', 'VOICE']
-    ];
-    for (const [id, key, lbl] of map) {
-      const b = $(id);
-      if (!b) continue;
-      b.textContent = `${lbl} ${state.prefs[key] ? 'ON' : 'OFF'}`;
-      b.classList.toggle('off', !state.prefs[key]);
+    refreshSampler();
+    $('reduceMotion').checked = HH_ACCESS.reduceMotion;
+    $('highContrast').checked = HH_ACCESS.highContrast;
+    $('haptics').checked = state.prefs.haptics !== false;
+    for (const key of [...channels, 'vfx']) {
+      const volume = Math.round(100 * (key === 'vfx' ? state.vfx : state.prefs[key + 'Volume']));
+      const on = key === 'vfx' || (!muted && state.prefs[key]);
+      if (key !== 'vfx') $('tog-' + key).setAttribute('aria-pressed', String(on));
+      $('mix-' + key).value = volume;
+      $('pct-' + key).textContent = on ? volume + '%' : 'Off';
     }
-    const vs = $('btn-voice-style');
-    if (vs) vs.textContent = state.prefs.voiceStyle === 'tts' ? 'STUDIO + TTS' : 'STUDIO ONLY';
-    const anyOn = state.prefs.sfx || state.prefs.music;
+    $('peek').checked = !!state.peek;
+    $('captions').checked = state.prefs.subtitles;
+    $('voice-frequency').value = state.prefs.voiceFrequency;
+    $('btn-voice-style').textContent = state.prefs.voiceStyle === 'tts' ? 'STUDIO + TTS' : 'STUDIO ONLY';
+    const anyOn = !muted && channels.some(k => state.prefs[k] && state.prefs[k + 'Volume']);
     $('ico-sound-on').classList.toggle('hidden', !anyOn);
     $('ico-sound-off').classList.toggle('hidden', anyOn);
   }
 
-  function togglePref(key) {
-    AUDIO.unlock();
-    state.prefs[key] = !state.prefs[key];
-    AUDIO.setPrefs(state.prefs);
-    persistSave();
-    refreshPrefsButtons();
-    AUDIO.sfxClick();
-    AUDIO.vibrate(12);
+  for (const [id, key] of [['captions','subtitles'], ['voice-frequency','voiceFrequency']]) {
+    $(id).addEventListener('change', () => {
+      state.prefs[key] = id === 'captions' ? $(id).checked : $(id).value;
+      applyAudio();
+      persistSave();
+    });
   }
-
+  const previewCast = [
+    ...DATA.AVATARS,
+    ...chapters.slice(0,3).flatMap(ch => ch.scenes).filter(sc => ['narrator','mom','brokely','boss'].includes(sc.speaker))
+  ];
+  const previewChoice = $('voice-cast');
+  previewChoice.replaceChildren(...previewCast.map(sc => new Option(sc.name, sc.voiceKey)));
+  function previewVoice() {
+    const sc = previewCast.find(line => line.voiceKey === previewChoice.value);
+    AUDIO.unlock();
+    AUDIO.speak(sc.text || sc.name, { force: true, tag: sc.name.toUpperCase(), voiceKey: sc.voiceKey });
+  }
   function cycleVoiceStyle() {
     AUDIO.unlock();
     state.prefs.voiceStyle = state.prefs.voiceStyle === 'studio' ? 'tts' : 'studio';
-    AUDIO.setPrefs(state.prefs);
+    applyAudio();
     persistSave();
     refreshPrefsButtons();
     AUDIO.sfxClick();
     const vi = $('voice-info');
     if (vi) vi.textContent = AUDIO.getVoiceLabel();
-    AUDIO.speak('No more robot voice! Stay calm, take it slow, and stack that cash.', {
-      force: true,
-      tag: state.prefs.voiceStyle === 'tts' ? 'STUDIO+TTS' : 'STUDIO',
-      voiceKey: 'voice_test'
+    if (state.prefs.voiceStyle === 'tts') {
+      const line = chapters[8].scenes[0];
+      AUDIO.speak(line.text, { force: true, tag: 'DEVICE VOICE', voiceKey: line.voiceKey, speaker: line.speaker });
+    } else {
+      previewVoice();
+    }
+  }
+
+  const comedy = window.HH_COMEDY;
+  const demoHistory = { prefs:state.prefs };
+  const sampler = $('joke-pick');
+  sampler.replaceChildren(...comedy.all.map((q,i) => new Option(
+    (i+1) + ' · ' + q.tag + ' · ' + q.text.slice(0,36), i)));
+  const speechOn = () => !muted && !!state.prefs.voice && state.prefs.voiceVolume > 0;
+  function listen(q) {
+    if (!q || !speechOn()) return;
+    AUDIO.unlock();
+    AUDIO.speak([q.text,q.extra].filter(Boolean).join(' '), {
+      voiceKey:q.voiceKey, speaker:q.speaker, tag:q.tag, subtitle:false, force:true
     });
+  }
+  function refreshSampler() {
+    const q = comedy.all[Number(sampler.value)];
+    $('joke-text').textContent = [q.text,q.extra].filter(Boolean).join(' ');
+    $('test-joke').disabled = !speechOn();
+    $('test-joke').textContent = !speechOn() ? 'Voice muted' :
+      '▶ Listen to ' + q.tag;
+  }
+  sampler.onchange = refreshSampler;
+  $('test-joke').onclick = () => listen(comedy.all[Number(sampler.value)]);
+  function skipJoke(delta) {
+    sampler.selectedIndex = (sampler.selectedIndex + delta + comedy.all.length) % comedy.all.length;
+    refreshSampler();
+    listen(comedy.all[sampler.selectedIndex]);
+  }
+  $('joke-prev').onclick = () => skipJoke(-1);
+  $('joke-next').onclick = () => skipJoke(1);
+
+  function resultComment(res, won, record = false) {
+    const boss = !res.isEndless && DATA.LEVELS[res.levelId-1]?.isBoss ? res.levelId : 0;
+    const original = () => won
+      ? pickFromBag(DATA.WIN_TITLES, 'winBag', 'winCount', 'win')
+      : pickFromBag(DATA.LOSS_TITLES, 'lossBag', 'lossCount', 'loss');
+    const q = comedy.next(practice ? demoHistory : state, {
+      won, boss, record, endless:!!res.isEndless, original:practice ? null : original
+    });
+    const panel = $('joke-panel');
+    panel.classList.toggle('hidden', !q);
+    if (!q) return {text:won ? 'Vault secured!' : 'Try again'};
+    const replay = $('joke-replay');
+    $('joke-tag').textContent = q.tag;
+    $('joke-extra').textContent = (practice ? q.text : '') + (q.extra ? ' ' + q.extra : '');
+    replay.classList.toggle('hidden', !speechOn());
+    replay.textContent = '▶ Replay';
+    replay.onclick = () => listen(q);
+    if (q.auto) listen(q);
+    return q;
+  }
+
+  function paintBoss(level) {
+    const canvas = $('boss-portrait'), ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ART.drawBossPreview(ctx,level.bossStyle,112,112,209,animTime,!HH_ACCESS.reduceMotion && animTime % 5 > 3.65);
+  }
+  function bossRoster(list) {
+    const row = $('boss-roster');
+    const choices = trials.bosses.map(level => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label',level.bossLabel);
+      b.title = level.bossLabel;
+      const c = document.createElement('canvas');
+      c.width = c.height = 110;
+      ART.drawBossPreview(c.getContext('2d'), level.bossStyle,55,55,106,0);
+      const badge = document.createElement('span');
+      badge.textContent = 'L' + level.id;
+      b.append(c,badge);
+      b.onclick = () => { list.value = String(level.id); list.onchange(); };
+      return b;
+    });
+    row.replaceChildren(...choices);
+    list.onchange = () => {
+      const level = DATA.LEVELS[Number(list.value)-1];
+      const move = window.HH_SIGNATURES.guide(level.bossStyle);
+      $('boss-attack').textContent = move.name;
+      $('boss-tip').textContent = move.counter + ' ' + move.phase2;
+      const hear = $('boss-listen');
+      hear.disabled = !speechOn();
+      hear.textContent = speechOn() ? '▶ Voice' : 'Muted';
+      hear.onclick = () => listen(comedy.battle(level));
+      $('boss-portrait').setAttribute('aria-label',level.bossLabel);
+      choices.forEach((b,i)=>b.setAttribute('aria-pressed', String(trials.bosses[i] === level)));
+      paintBoss(level);
+    };
+    list.onchange();
   }
 
   function pickFromBag(list, bagKey, countKey, prefix) {
@@ -365,16 +571,22 @@
     const tier = currentTier();
     const av = currentAvatarDef();
     const playLvl = Math.min(state.maxLevelUnlocked, DATA.LEVELS.length);
-    $('title-rank').textContent = `${av.badge || tier.badge} ${av.name} • ${tier.title}`;
+    portrait($('title-avatar'), av.id);
+    $('title-rank').textContent = `${av.name} · ${ART.polarCrown ? 'Polar Crown' : tier.title}`;
     $('title-power').textContent = calcPower();
     $('title-cash').textContent = state.cash.toLocaleString();
     $('title-stars').textContent = `${totalStarsCount()}/${DATA.LEVELS.length * 3}`;
     $('title-happy').textContent = state.happy;
     $('btn-play-lvl').textContent = playLvl;
+    $('daily-date').textContent = utcDate().slice(5).replace('-', '/') + ' UTC';
     const endBestEl = $('btn-endless-best');
     if (endBestEl) {
       endBestEl.textContent = (state.endlessBestWave || 0) > 0 ? `BEST W${state.endlessBestWave}` : 'NEW!';
     }
+    const saved = readRun(false), today = readRun(true);
+    if (saved) endBestEl.textContent = 'RESUME W' + saved.record.engine.wave;
+    if (today) $('daily-date').textContent = 'RESUME W' + today.record.engine.wave;
+    if (state.bossBest?.all?.time) $('rush-tag').textContent = trials.finishTime(state.bossBest.all.time);
     $('life-dot').classList.toggle('hidden', !canAffordAnyUpgrade());
     refreshPrefsButtons();
   }
@@ -382,9 +594,12 @@
   // ---- Screen Openers ----
   function openTitle() {
     mode = 'title';
+    race = null;
+    training = false;
     session = null;
+    practice = false;
+    run = dailyPreview = null;
     activeStory = null;
-    avatarCanvases = [];
     AUDIO.stopSpeech();
     AUDIO.setMood('menu');
     AUDIO.setTension(0);
@@ -406,7 +621,6 @@
     $('av-cash').textContent = state.cash.toLocaleString();
     const grid = $('avatar-grid');
     grid.innerHTML = '';
-    avatarCanvases = [];
 
     for (const av of DATA.AVATARS) {
       const unlocked = isAvatarUnlocked(av);
@@ -421,7 +635,7 @@
           <span class="av-tag">${av.tag}</span>
         </div>
         <div class="av-canvas-wrap">
-          <canvas width="136" height="96" aria-label="${av.name} preview"></canvas>
+          <span class="cast" role="img" aria-label="${av.name} preview"></span>
         </div>
         <div class="av-perk">${av.perk}</div>
         <div class="av-desc">${av.desc}</div>
@@ -430,8 +644,7 @@
         </button>
       `;
 
-      const cv = card.querySelector('canvas');
-      avatarCanvases.push({ id: av.id, ctx: cv.getContext('2d'), unlocked });
+      portrait(card.querySelector('.cast'), av.id);
 
       const btn = card.querySelector('.av-btn');
       btn.addEventListener('click', () => {
@@ -466,23 +679,41 @@
   }
 
   function openLevels() {
+    AUDIO.stopSpeech();
     AUDIO.unlock();
     AUDIO.sfxClick();
     mode = 'levels';
-    avatarCanvases = [];
     $('levels-stars').textContent = `${totalStarsCount()}/${DATA.LEVELS.length * 3}`;
+    $('map-jump').replaceChildren(...chapters.map(ch => new Option(ch.title, ch.id)));
+    showChapter(DATA.LEVELS[state.maxLevelUnlocked - 1].chapter);
+    showOnly('levels');
+    $('levels-grid').closest('.panel').scrollTop = 0;
+  }
+  function showChapter(id) {
+    mapChapter = id;
+    const ch = chapters.find(c => c.id === id);
+    $('map-jump').value = String(id);
+    $('map-prev').disabled = id === 1;
+    $('map-next').disabled = id === chapters.length;
+    $('map-practice').textContent = id < 9 ? 'TRY THE NEW WORLDS' : 'PRACTICE LEVEL ' + ch.unlockLevel;
+    $('practice-note').textContent = id < 9 ? 'Jump to the night market and preview the new worlds.' :
+      ch.bonus && state.maxLevelUnlocked < ch.unlockLevel
+        ? 'Clear Level ' + (ch.unlockLevel - 1) + ' to unlock. Practice gives no rewards.'
+        : 'Practice uses max upgrades. No rewards or progress changes.';
     const grid = $('levels-grid');
-    grid.innerHTML = '';
-    let lastCh = 0;
-    for (const lvl of DATA.LEVELS) {
-      if (lvl.chapter !== lastCh) {
-        lastCh = lvl.chapter;
-        const ch = DATA.STORY_CHAPTERS.find((c) => c.id === lastCh);
-        const div = document.createElement('div');
-        div.className = 'ch-divider';
-        div.textContent = ch ? ch.title.toUpperCase() : `CHAPTER ${lastCh}`;
-        grid.appendChild(div);
-      }
+    grid.innerHTML = `<div class="map-banner"><img alt=""><span>${ch.tag}</span></div>`;
+    grid.querySelector('.map-banner img').src = ch.bonus ? ART.bonusBanner(id) : 'art/scene' + id + '.webp';
+    const chapterLevels = DATA.LEVELS.filter(l => l.chapter === id);
+    const guardian = chapterLevels.find(l => l.isBoss);
+    if (guardian) {
+      const c = document.createElement('canvas');
+      c.className = 'map-boss';
+      c.width = c.height = 204;
+      c.setAttribute('aria-label',guardian.bossLabel);
+      ART.drawBossPreview(c.getContext('2d'),guardian.bossStyle,102,102,200,0,false,guardian.rematch);
+      grid.querySelector('.map-banner').append(c);
+    }
+    for (const lvl of chapterLevels) {
       const unlocked = lvl.id <= state.maxLevelUnlocked;
       const cleared = state.clearedLevels.includes(lvl.id);
       const stars = (state.levelStars && state.levelStars[lvl.id]) || 0;
@@ -499,30 +730,38 @@
         <div class="lvl-sub">${lvl.subtitle}</div>
         <div class="lvl-reward">+$${lvl.reward.toLocaleString()} base</div>
       `;
+      card.disabled = !unlocked;
       if (unlocked) card.addEventListener('click', () => maybePlayStoryAndStart(lvl.id));
       grid.appendChild(card);
     }
-    showOnly('levels');
   }
+  $('map-prev').onclick = () => showChapter(mapChapter - 1);
+  $('map-next').onclick = () => showChapter(mapChapter + 1);
+  $('map-jump').onchange = e => showChapter(Number(e.target.value));
+  $('map-practice').onclick = () => {
+    if (mapChapter < 9) showChapter(9);
+    else startLevel(chapters.find(c => c.id === mapChapter).unlockLevel, true);
+  };
 
   function openChapters() {
     AUDIO.unlock();
     AUDIO.sfxClick();
     mode = 'chapters';
-    avatarCanvases = [];
     const list = $('chapter-list');
     list.innerHTML = '';
     for (const ch of DATA.STORY_CHAPTERS) {
-      const unlocked = ch.unlockLevel === 33
-        ? state.clearedLevels.includes(32)
+      const unlocked = ch === finale
+        ? state.clearedLevels.includes(storyGoal)
         : state.maxLevelUnlocked >= ch.unlockLevel;
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.disabled = !unlocked;
       btn.className = `ch-card${unlocked ? '' : ' locked'}`;
       btn.innerHTML = `
+        <img loading="lazy" alt="" src="art/scene${ch.id}.webp">
         <div>
           <div class="ch-title">${ch.title}</div>
-          <div class="ch-sub">${unlocked ? `${ch.scenes.length} voiced scenes • Tap to watch` : (ch.unlockLevel === 33 ? 'Beat Level 32 to unlock' : `Unlock at Level ${ch.unlockLevel}`)}</div>
+          <div class="ch-sub">${unlocked ? `${ch.scenes.length} scenes • Tap to watch` : (ch === finale ? `Beat Level ${storyGoal} to unlock` : `Unlock at Level ${ch.unlockLevel}`)}</div>
         </div>
         <strong>${unlocked ? '▶' : '🔒'}</strong>
       `;
@@ -534,7 +773,6 @@
 
   function playStoryChapter(chapter, onDone) {
     mode = 'story';
-    avatarCanvases = [];
     AUDIO.unlock();
     AUDIO.setMood('menu');
     activeStory = { chapter, sceneIdx: 0, onDone };
@@ -551,13 +789,33 @@
     if (!activeStory) return;
     const { chapter, sceneIdx } = activeStory;
     const sc = chapter.scenes[sceneIdx];
+    $('story-image').src = 'art/scene' + chapter.id + '.webp';
+    $('story-image').alt = chapter.tag;
+    portrait($('story-face'), sc.speaker);
     $('story-ch-tag').textContent = chapter.tag;
     $('story-ch-title').textContent = chapter.title;
-    $('story-speaker').textContent = sc.speaker === 'leo' ? currentAvatarDef().name.toUpperCase() : sc.name.toUpperCase();
+    $('story-speaker').textContent = sc.name.toUpperCase();
     $('story-text').textContent = sc.text;
     $('story-dots').innerHTML = chapter.scenes.map((_, i) => `<span class="s-dot${i === sceneIdx ? ' on' : ''}"></span>`).join('');
     $('btn-story-next').textContent = sceneIdx < chapter.scenes.length - 1 ? 'NEXT ▶' : 'LET\'S GO! ▶';
-    AUDIO.speak(sc.text, { force: true, subtitle: false, voiceKey: sc.voiceKey });
+    if (chapter === finale && sceneIdx === chapter.scenes.length - 1) $('btn-story-next').textContent = 'FINISH';
+    const hasClip = AUDIO.hasClip(sc.text, sc.voiceKey);
+    const replay = $('story-replay');
+    const silent = muted || !state.prefs.voice || !state.prefs.voiceVolume;
+    replay.classList.toggle('hidden', silent);
+    replay.textContent = hasClip ? '↻ Replay line' :
+      state.prefs.voiceStyle === 'tts' ? '↻ Replay with device voice' : 'Enable device narration for unrecorded lines';
+    const read = () => AUDIO.speak(sc.text, { force: true, subtitle: false, voiceKey: sc.voiceKey, speaker: sc.speaker });
+    replay.onclick = () => {
+      if (!hasClip && state.prefs.voiceStyle !== 'tts') {
+        state.prefs.voiceStyle = 'tts';
+        applyAudio();
+        persistSave();
+        replay.textContent = '↻ Replay with device voice';
+      }
+      read();
+    };
+    read();
   }
 
   function advanceStory() {
@@ -576,7 +834,7 @@
   }
 
   function maybePlayStoryAndStart(levelId) {
-    const ch = DATA.STORY_CHAPTERS.find((c) => c.unlockLevel === levelId);
+    const ch = chapters.find(c => !c.bonus && c.unlockLevel === levelId);
     if (ch && !state.seenChapters.includes(ch.id)) {
       playStoryChapter(ch, () => startLevel(levelId));
     } else {
@@ -585,10 +843,10 @@
   }
 
   function openLifeHub() {
+    AUDIO.stopSpeech();
     AUDIO.unlock();
     AUDIO.sfxClick();
     mode = 'life';
-    avatarCanvases = [];
     AUDIO.setMood('menu');
     renderLifeHub();
     showOnly('life');
@@ -618,6 +876,7 @@
         <div class="up-head"><span>${u.icon} ${u.name}</span><span>${lv}/${u.costs.length - 1}</span></div>
         <div class="up-tier">${u.tiers[lv]}</div>
         <div class="up-fx">${u.effect} • ${u.quip[lv]}</div>
+        <div class="up-unlock">${maxed ? 'Fully unlocked' : RUNS.upgrade(u.id, lv + 1)}</div>
         <div class="up-pips">${pips}</div>
         <button class="up-btn" type="button" ${canBuy ? '' : 'disabled'}>
           ${maxed ? 'MAXED ★' : `UP $${nextCost.toLocaleString()}`}
@@ -646,6 +905,8 @@
       uList.appendChild(el);
     }
 
+    const packed = DATA.LIFE_TREATS.find(t => state.stockroom && state.stockroom.packed === t.id);
+    $('packed').textContent = packed ? 'Packed · ' + packed.name : 'Pack one for your next Endless run';
     const tList = $('treat-list');
     tList.innerHTML = '';
     for (const t of DATA.LIFE_TREATS) {
@@ -657,7 +918,11 @@
       btn.addEventListener('click', () => {
         if (state.cash < t.cost) return;
         state.cash -= t.cost;
-        state.happy += t.happy;
+        // The free pack stays available for builds. Claim its permanent
+        // happiness bonus only once so repeated taps cannot mint cash power.
+        if (t.cost || !state.grassBonus) state.happy += t.happy;
+        if (!t.cost) state.grassBonus = true;
+        RUNS.pack(state, t.id);
         persistSave();
         AUDIO.sfxCoin(4);
         AUDIO.vibrate(22);
@@ -681,44 +946,263 @@
     }
   }
 
-  function startLevel(id) {
+  // Boss Rush has its own times and a fixed loaner kit. No campaign awards.
+  const trials = window.HH_TRIALS;
+  let race = null;
+  let training = false;
+  function openBoss() {
+    mode = 'boss';
+    race = null;
+    training = practice = false;
+    session = null;
+    AUDIO.stopSpeech();
+    AUDIO.setMood('menu');
+    AUDIO.setTension(0);
+    const node = $('circuits');
+    node.replaceChildren();
+
+    for (const track of trials.circuits) {
+      const best = state.bossBest?.[track.id];
+      const button = document.createElement('button');
+      button.className = 'circuit';
+      button.dataset.track = track.id;
+      button.type = 'button';
+      const image = track.bonusChapter ? ART.bonusBanner(track.bonusChapter) : 'art/scene' + track.scene + '.webp';
+      button.style.backgroundImage = 'linear-gradient(90deg,#101e32f7 5%,#122237db 45%,#1222370f),url("' + image + '")';
+      const title = document.createElement('strong');
+      title.textContent = track.title;
+      const stats = document.createElement('span');
+      const n = track.bosses.length;
+      stats.textContent = n + ' bosses  ·  ' + (best?.time > 0 ? 'Best ' + trials.finishTime(best.time) :
+        best ? 'Best ' + best.cleared + '/' + n : 'No time yet');
+      button.append(title,stats);
+      button.onclick = () => startRace(track.id);
+      node.append(button);
+    }
+    const list = $('boss-select');
+    const old = list.value;
+    list.replaceChildren(...trials.bosses.map(l => new Option('L' + l.id + ' · ' + l.bossLabel, l.id)));
+    if (old) list.value = old;
+    bossRoster(list);
+    $('train-boss').onclick = () => {
+      training = true;
+      startLevel(Number(list.value), true);
+    };
+    showOnly('boss');
+    node.closest('.panel').scrollTop = 0;
+  }
+  function startRace(id) {
+    training = false;
+    race = trials.start(id);
+    startLevel(race.track.bosses[0].id, true);
+  }
+  function showRaceResult(res) {
+    const score = trials.score(race, res, state);
+    const count = race.cleared + '/' + race.track.bosses.length;
+    const time = trials.finishTime(race.elapsed);
+    $('result-badge').textContent = 'BOSS RUSH  ·  ' + count;
+    $('result-title').textContent = score.next ? 'Vault secured!' :
+      score.fastest ? 'New best time!' : score.complete ? 'Circuit clear!' : 'Run over';
+    const stats = $('result-stats');
+    stats.replaceChildren();
+    const name = document.createElement('strong');
+    name.textContent = race.track.title;
+    stats.append(name);
+    for (const [label,value] of [['Circuit time', time],['No-hit clears',race.clean]]) {
+      const stat = document.createElement('span');
+      const number = document.createElement('b');
+      number.textContent = value;
+      stat.append(number,label);
+      stats.append(stat);
+    }
+    const btn = $('btn-result-primary');
+    if (score.next) {
+      btn.textContent = 'NEXT · ' + score.next.bossLabel;
+      btn.onclick = () => startLevel(score.next.id, true);
+    } else {
+      trials.record(state, { ...res, total:0, elapsed:race.elapsed }, race.track.title + ' · ' + count,
+        'Boss Rush · ' + race.clean + ' fights without taking a hit');
+      persistSave();
+      btn.textContent = '↻ TRY AGAIN';
+      btn.onclick = () => startRace(race.track.id);
+    }
+  }
+  function openRecords() {
+    AUDIO.stopSpeech();
+    mode = 'records';
+    const history = trials.recent(state);
+    const entries = $('run-log');
+    entries.replaceChildren();
+    const summary = $('record-summary');
+    const daily = state.dailyBest?.seed === Number(utcDate().replace(/-/g,'')) ? state.dailyBest.wave : 0;
+    const wins = trials.circuits.reduce((total,t) => total + (Number(state.bossBest?.[t.id]?.wins) || 0), 0);
+    summary.replaceChildren();
+    for (const [name,value] of [['Endless','W' + state.endlessBestWave],['Today', 'W' + daily],['Rush wins',wins]]) {
+      const span = document.createElement('span');
+      const num = document.createElement('strong');
+      num.textContent = value;
+      span.append(num,name);
+      summary.append(span);
+    }
+    if (!history.length) entries.textContent = 'Finish a level or a run to start your record book.';
+    for (const row of history) {
+      const details = document.createElement('details');
+      const header = document.createElement('summary');
+      const text = document.createElement('p');
+      const money = row.cash ? ' · +$' + row.cash.toLocaleString() : '';
+      header.textContent = (row.won ? '★ ' : '') + row.name + ' · ' + trials.finishTime(row.elapsed) + money;
+      text.textContent = row.detail;
+      details.append(header,text);
+      if (row.source && !row.won) {
+        const tip = document.createElement('p');
+        tip.textContent = row.source + ' · ' + row.tip;
+        details.append(tip);
+      }
+      entries.append(details);
+    }
+    showOnly('records');
+    entries.closest('.panel').scrollTop = 0;
+  }
+  function showRecap(res) {
+    const node = $('damage-recap');
+    const hit = !res.won && res.lastHit;
+    node.classList.toggle('hidden', !hit);
+    $('result-card').classList.toggle('has-recap', !!hit);
+    $('result-card').scrollTop = 0;
+    node.replaceChildren();
+    if (!hit) return;
+    const label = document.createElement('strong');
+    label.textContent = hit.source + '  ·  −' + hit.damage + ' ♥' + (hit.debt ? ' including debt' : '');
+    const tip = document.createElement('p');
+    tip.textContent = hit.counter;
+    node.append(label, tip);
+    if (res.hits?.length > 1) {
+      const details = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = 'Last ' + res.hits.length + ' hits';
+      details.append(title);
+      for (const h of res.hits) {
+        const line = document.createElement('p');
+        line.textContent = (h.wave ? 'W' + h.wave + '  ' : '') + trials.finishTime(h.time) + '  ' + h.source + (h.attacker && h.attacker !== h.source ? ' (' + h.attacker + ')' : '') + '  −' + h.damage + ' ♥' + (h.debt ? ' with debt' : '');
+        details.append(line);
+      }
+      node.append(details);
+    }
+  }
+  // One wave-start snapshot per mode. Never reuse a mismatched Daily or build.
+  const slotKey = daily => daily ? 'dailySave' : 'endlessSave';
+  function readRun(daily) {
+    const record = state[slotKey(daily)];
+    if (!record || !ENGINE.validCheckpoint(record.engine)) return null;
+    const cp = record.engine;
+    if (cp.daily !== daily || record.build?.daily !== daily || cp.runSeed !== record.build.seed) return null;
+    const build = RUNS.restore(state, persistSave, record.build);
+    if (!build || build.wave(cp.wave).seed !== cp.seed) return null;
+    return { record, build };
+  }
+  let checkpointSaved = true;
+  function saveWave() {
+    const engine = session.checkpoint();
+    if (!ENGINE.validCheckpoint(engine)) {
+      checkpointSaved = false;
+      return;
+    }
+    state[slotKey(run.daily)] = {
+      engine, build:run.snapshot(), best:endlessStartBestWave, trophies:endlessRunNewTrophies.slice()
+    };
+    checkpointSaved = persistSave();
+  }
+  function chooseRun(daily) {
+    const saved = readRun(daily);
+    if (!saved) return daily ? openDaily() : startEndless(false);
+    const {record,build} = saved;
+    const cp = record.engine;
+    mode = 'continue';
+    $('resume-heading').textContent = daily ? 'Daily Run' : 'Endless';
+    const av = DATA.AVATARS.find(a => a.id === cp.loadout.avatar);
+    $('checkpoint-info').textContent = av.name + ' · ' + cp.hero.hp + ' ♥ · $' + cp.bank.cash.toLocaleString() + ' earned';
+    $('checkpoint-build').textContent = build.summary();
+    $('checkpoint-next').textContent = build.preview(cp.wave);
+    $('continue-run').textContent = 'RESUME WAVE ' + cp.wave;
+    $('continue-run').onclick = () => {
+      const available = readRun(daily);
+      if (!available) return chooseRun(daily);
+      startEndless(daily, available);
+    };
+    const fresh = $('fresh-run');
+    fresh.textContent = 'Start a new run';
+    $('replace-note').textContent = 'Resume from the start of the wave.' + (daily ? ' Resets at midnight UTC.' : '');
+    fresh.onclick = () => {
+      $('replace-note').textContent = 'Starting fresh replaces your saved run. Resume to keep it.';
+      fresh.textContent = 'Replace saved run';
+      fresh.onclick = () => daily ? openDaily() : startEndless(false);
+    };
+    showOnly('continue');
+  }
+
+  function startLevel(id, preview = false) {
+    practice = preview;
+    if (!preview) { race = null; training = false; }
     AUDIO.unlock();
     AUDIO.sfxClick();
-    avatarCanvases = [];
     const levelDef = DATA.LEVELS.find((l) => l.id === id) || DATA.LEVELS[0];
+    run = null;
     isEndlessRun = false;
     endlessRunNewTrophies = [];
     currentLevel = levelDef.id;
     resetInputState();
-    session = ENGINE.createSession(levelDef, state, { onEnd: handleLevelEnd });
+    const loaner = practice ? { ...state, get vfx() { return state.vfx; }, maxLevelUnlocked: DATA.LEVELS.length,
+      upgrades: Object.fromEntries(DATA.LIFE_UPGRADES.map(u => [u.id, u.costs.length - 1])) } : state;
+    session = ENGINE.createSession(levelDef, loaner, { onEnd: handleLevelEnd });
     mode = 'playing';
     AUDIO.setPaused(false);
     $('hud-lvl-num').textContent = `L${levelDef.id}`;
-    $('hud-lvl-name').textContent = levelDef.name;
+    $('hud-lvl-name').textContent = race ? (race.cleared + 1) + '/' + race.track.bosses.length + ' · ' + levelDef.bossLabel : (practice ? 'Practice · ' : '') + levelDef.name;
     showOnly(null);
   }
 
-  function startEndless() {
+  function openDaily() {
+    $('daily-date').textContent = utcDate().slice(5).replace('-', '/') + ' UTC';
+    dailyPreview = RUNS.start(state, persistSave, true);
+    mode = 'daily';
+    $('daily-seed').textContent = utcDate() + '  /  Resets at midnight UTC';
+    $('daily-preview').textContent = dailyPreview.preview(1);
+    const best = state.dailyBest;
+    $('daily-record').textContent = best && best.seed === dailyPreview.seed ?
+      `Best today · Wave ${best.wave} · ${best.cash.toLocaleString()}` : 'No run recorded today';
+    showOnly('daily');
+  }
+
+  function startEndless(daily = false, saved = null) {
+    race = null;
+    training = practice = false;
     AUDIO.unlock();
     AUDIO.sfxClick();
-    avatarCanvases = [];
     if (typeof DATA.generateEndlessWave !== 'function') return;
-    const wave1 = DATA.generateEndlessWave(1);
+    run = saved ? saved.build : daily && dailyPreview && dailyPreview.seed === Number(utcDate().replace(/-/g, ''))
+      ? dailyPreview : RUNS.start(state, persistSave, daily);
+    dailyPreview = null;
+    const checkpoint = saved?.record.engine;
+    const startWave = checkpoint?.wave || 1;
+    const wave1 = run.wave(startWave);
     isEndlessRun = true;
     currentLevel = 0;
-    endlessStartBestWave = state.endlessBestWave || 0;
-    endlessRunNewTrophies = [];
+    endlessStartBestWave = saved?.record.best ?? bestWave();
+    endlessRunNewTrophies = Array.isArray(saved?.record.trophies) ? saved.record.trophies.slice() : [];
     resetInputState();
     session = ENGINE.createSession(wave1, state, {
       onEnd: handleLevelEnd,
-      onWaveClear: handleEndlessWaveClear
+      run, checkpoint, onWaveClear: handleEndlessWaveClear
     });
+    saveWave();
     mode = 'playing';
     AUDIO.setPaused(false);
-    $('hud-lvl-num').textContent = 'W1';
-    $('hud-lvl-name').textContent = `ENDLESS • BEST W${state.endlessBestWave || 0}`;
+    $('hud-lvl-num').textContent = 'W' + startWave;
+    $('hud-lvl-name').textContent = `${run.daily ? 'DAILY' : 'ENDLESS'} • BEST W${bestWave()}`;
     showOnly(null);
-    AUDIO.speak('Infinite Grind! No finish line, just pure calm domination!', {
+    if (saved) return;
+    if (daily) AUDIO.playEvent('draft');
+    else AUDIO.speak('Infinite Grind! No finish line, just pure calm domination!', {
       force: true,
       tag: 'ENDLESS',
       voiceKey: 'end_start',
@@ -729,9 +1213,9 @@
   function handleEndlessWaveClear(info) {
     const waveCleared = Math.max(0, Math.floor(Number(info && info.waveCleared) || 0));
     const nextWave = Math.max(waveCleared + 1, Math.floor(Number(info && info.nextWave) || (waveCleared + 1)));
-    if (nextWave > (state.endlessBestWave || 0)) state.endlessBestWave = nextWave;
+    recordWave(nextWave);
     $('hud-lvl-num').textContent = `W${nextWave}`;
-    $('hud-lvl-name').textContent = `ENDLESS • BEST W${Math.max(state.endlessBestWave || 0, waveCleared)}`;
+    $('hud-lvl-name').textContent = `${run.daily ? 'DAILY' : 'ENDLESS'} • BEST W${bestWave()}`;
     const trySilent = (tid) => {
       const tr = unlockTrophy(tid, { silent: true });
       if (tr) endlessRunNewTrophies.push(tr.name);
@@ -740,11 +1224,59 @@
     if (info && info.isBossCleared && waveCleared >= 5) trySilent('end_w5');
     if (nextWave >= 10) trySilent('end_w10');
     persistSave();
+    mode = 'draft';
+    resetInputState();
+    session.clearInputs();
+    showOnly('draft');
+    run.draft(info, () => {
+      info.resume();
+      saveWave();
+      resetInputState();
+      mode = 'playing';
+      showOnly(null);
+      if (document.hidden) pauseGame();
+    });
   }
 
   function handleLevelEnd(res) {
     mode = 'result';
+    showRecap(res);
+    $('btn-result-boss').classList.toggle('hidden', !race && !training);
+    $('result-actions').classList.toggle('hidden', !!race || training);
+    $('result-stats').classList.toggle('practice-summary',practice);
+    $('result-stats').classList.toggle('race-summary',!!race);
+    if (practice) {
+      AUDIO.stopSpeech();
+      const tier = currentTier();
+      lastResult = { ...res, newTier: tier, prevTier: tier };
+      const badge = $('result-badge');
+      badge.className = 'result-badge ' + (res.won ? 'win' : 'loss');
+      badge.textContent = 'PRACTICE • LEVEL ' + res.levelId;
+      $('result-title').textContent = res.won ? 'Vault reached!' : 'Give it another shot';
+      $('result-stars').classList.add('hidden');
+      $('result-rankup').classList.add('hidden');
+      $('result-stats').textContent = 'Practice · ' + trials.finishTime(res.elapsed || 0) + ' · Cash and stars unchanged';
+      const next = res.won && res.levelId < DATA.LEVELS.length ? res.levelId + 1 : res.levelId;
+      $('btn-result-primary').textContent = 'PRACTICE LEVEL ' + next;
+      $('btn-result-primary').onclick = () => startLevel(next, true);
+      if (training) {
+        $('btn-result-primary').textContent = '↻ PRACTICE AGAIN';
+        $('btn-result-primary').onclick = () => startLevel(res.levelId, true);
+      }
+      if (race) showRaceResult(res);
+      resultComment(res, res.won);
+      if (res.won) AUDIO.sfxWin(); else AUDIO.sfxLose();
+      showOnly('result');
+      return;
+    }
     const prevTier = currentTier();
+    if (res.isEndless) {
+      delete state[slotKey(run.daily)];
+      trials.record(state, res, (run.daily ? 'Daily' : 'Endless') + ' · W' + res.waveReached, run.summary());
+    } else {
+      const detail = (res.stars || 0) + '/3 stars · ' + res.dips + '/' + res.dipsTotal + ' DIPs · ' + res.nearMisses + ' near misses';
+      trials.record(state, res, 'L' + res.levelId + ' · ' + DATA.LEVELS[res.levelId - 1].name, detail);
+    }
     state.cash += res.total;
     state.totalDips = (state.totalDips || 0) + (res.dips || 0);
     let rankedUp = false;
@@ -752,13 +1284,12 @@
     let pickObj = null;
 
     if (res.isEndless) {
-      state.endlessRuns = (state.endlessRuns || 0) + 1;
+      if (!run.daily) state.endlessRuns = (state.endlessRuns || 0) + 1;
       const wavesCleared = Math.max(0, Math.floor(Number(res.wavesCleared) || 0));
       const waveReached = Math.max(1, Math.floor(Number(res.waveReached) || (wavesCleared + 1)));
       const newWaveRec = waveReached > endlessStartBestWave;
       const celebrateRec = newWaveRec && wavesCleared >= 1;
-      if (waveReached > (state.endlessBestWave || 0)) state.endlessBestWave = waveReached;
-      state.endlessBestCash = Math.max(state.endlessBestCash || 0, res.total || 0);
+      recordWave(waveReached, res.total);
 
       const newTrophies = endlessRunNewTrophies.slice();
       endlessRunNewTrophies = [];
@@ -768,24 +1299,16 @@
       if ((res.nearMisses || 0) >= 3) tryTrophy('smooth_op');
       if ((state.totalDips || 0) >= 6) tryTrophy('dip_sniper');
 
-      pickObj = pickFromBag(DATA.LOSS_TITLES, 'lossBag', 'lossCount', 'loss');
+      AUDIO.stopSpeech();
+      pickObj = resultComment(res, celebrateRec, celebrateRec);
       state.lossCount++;
-      const titleLine = celebrateRec ? `NEW RECORD! ${pickObj.text}` : pickObj.text;
-
+      const titleLine = celebrateRec ? 'NEW RECORD! ' + pickObj.text : pickObj.text;
       if (celebrateRec) {
         AUDIO.sfxWin();
         AUDIO.vibrate([40, 30, 60, 30, 90]);
-        AUDIO.speak(
-          `New Endless record! Wave ${waveReached} reached with $${(res.total || 0).toLocaleString()} banked!`,
-          { force: true, tag: 'NEW RECORD!', duration: 4000, voiceKey: 'end_record' }
-        );
       } else {
         AUDIO.sfxLose();
         AUDIO.vibrate([90, 40, 120]);
-        AUDIO.speak(
-          `Endless run ended on Wave ${waveReached}! Cash banked — run it back!`,
-          { force: true, tag: 'ENDLESS OVER', duration: 4000, voiceKey: 'end_gameover' }
-        );
       }
       persistSave();
 
@@ -804,7 +1327,7 @@
 
       const badge = $('result-badge');
       badge.className = 'result-badge endless';
-      badge.textContent = `ENDLESS • WAVE ${waveReached}`;
+      badge.textContent = `${run.daily ? 'DAILY' : 'ENDLESS'} • WAVE ${waveReached}`;
       $('result-title').textContent = titleLine;
       $('result-stars').classList.add('hidden');
 
@@ -821,21 +1344,20 @@
 
       $('result-stats').innerHTML = `
         <div class="r-stat"><span>Waves Cleared</span><strong>${wavesCleared}</strong></div>
-        <div class="r-stat"><span>Best Wave</span><strong>W${state.endlessBestWave || 0}</strong></div>
+        <div class="r-stat"><span>Best Wave</span><strong>W${bestWave()}</strong></div>
         <div class="r-stat"><span>Earned</span><strong>+$${(res.total || 0).toLocaleString()}</strong></div>
         <div class="r-stat"><span>Wallet</span><strong>$${state.cash.toLocaleString()}</strong></div>
       `;
 
       const primary = $('btn-result-primary');
-      primary.textContent = '↺ RUN ENDLESS AGAIN';
-      primary.onclick = () => startEndless();
+      primary.textContent = run.daily ? '↺ RETRY DAILY' : '↺ RUN ENDLESS AGAIN';
+      primary.onclick = () => startEndless(run.daily);
       showOnly('result');
       return;
     }
 
     if (res.won) {
-      pickObj = pickFromBag(DATA.WIN_TITLES, 'winBag', 'winCount', 'win');
-      state.winCount++;
+
       if (!state.clearedLevels.includes(res.levelId)) state.clearedLevels.push(res.levelId);
       if (!state.levelStars) state.levelStars = {};
       if ((res.stars || 0) > (state.levelStars[res.levelId] || 0)) state.levelStars[res.levelId] = res.stars;
@@ -856,16 +1378,28 @@
       if (res.levelId === 24) tryTrophy('rocket_ready');
       if (res.levelId === 28) tryTrophy('moonwalker');
       if (res.levelId === 32) tryTrophy('cosmic_god');
+      if (res.levelId === 36) tryTrophy('night_shift');
+      if (res.levelId === 40) tryTrophy('cloud_nine');
+      if (res.levelId === 44) tryTrophy('deep_diver');
+      if (res.levelId === storyGoal) tryTrophy('debt_free');
+      if (res.levelId === 52) tryTrophy('time_keeper');
+      if (res.levelId === crownGoal) {
+        ART.polarCrown = true;
+        tryTrophy('polar_star');
+      }
       res._newTrophies = newTrophies;
       AUDIO.sfxWin();
       AUDIO.vibrate([40, 30, 60, 30, 90]);
-      AUDIO.speak(pickObj.text, { force: true, tag: 'WIN!', duration: 4000, voiceKey: pickObj.voiceKey });
+      AUDIO.stopSpeech();
+      pickObj = resultComment(res, true);
+      state.winCount++;
     } else {
-      pickObj = pickFromBag(DATA.LOSS_TITLES, 'lossBag', 'lossCount', 'loss');
-      state.lossCount++;
+
       AUDIO.sfxLose();
       AUDIO.vibrate([90, 40, 120]);
-      AUDIO.speak(pickObj.text, { force: true, tag: 'BROKE!', duration: 4000, voiceKey: pickObj.voiceKey });
+      AUDIO.stopSpeech();
+      pickObj = resultComment(res, false);
+      state.lossCount++;
     }
     persistSave();
 
@@ -875,7 +1409,7 @@
     const badge = $('result-badge');
     badge.className = `result-badge ${res.won ? 'win' : 'loss'}`;
     badge.textContent = res.won
-      ? (res.levelId === 32 ? 'COSMIC CROWNED!' : `LEVEL ${res.levelId} CLEARED!`)
+      ? (res.levelId === storyGoal ? 'DEBT FREE!' : res.levelId === crownGoal ? 'ENCORE COMPLETE!' : `LEVEL ${res.levelId} CLEARED!`)
       : `WIPED ON LEVEL ${res.levelId}`;
     $('result-title').textContent = pickObj.text;
 
@@ -889,8 +1423,12 @@
 
     const ru = $('result-rankup');
     const banners = [];
-    if (res.won && res.levelId === 32) {
-      banners.push(`👑 TRUE ENDING UNLOCKED • ${newTier.title}!`);
+    if (res.won && res.levelId === storyGoal) {
+      banners.push('TRUE ENDING • CLOCKTOWER UNLOCKED');
+    } else if (res.won && res.levelId === 52) {
+      banners.push('AURORA UNLOCKED');
+    } else if (res.won && res.levelId === crownGoal) {
+      banners.push('👑 CROWN EQUIPPED ON ALL AVATARS');
     } else if (rankedUp) {
       banners.push(`⬆ STATUS UP: ${newTier.title} (PWR ${prevTier.power} → ${newTier.power})!`);
     }
@@ -915,13 +1453,12 @@
     `;
 
     const primary = $('btn-result-primary');
-    if (res.won && res.levelId === 32) {
+    if (res.won && res.levelId === storyGoal) {
       primary.textContent = 'WATCH TRUE ENDING ▶';
-      primary.onclick = () => {
-        const ending = DATA.STORY_CHAPTERS.find((c) => c.id === 9);
-        if (ending) playStoryChapter(ending, openTitle);
-        else openTitle();
-      };
+      primary.onclick = () => playStoryChapter(finale, openTitle);
+    } else if (res.won && res.levelId === crownGoal) {
+      primary.textContent = '↻ REPLAY LEVEL ' + crownGoal;
+      primary.onclick = () => startLevel(crownGoal);
     } else if (res.won && res.levelId < DATA.LEVELS.length) {
       primary.textContent = `NEXT: LEVEL ${res.levelId + 1} ▶`;
       primary.onclick = () => maybePlayStoryAndStart(res.levelId + 1);
@@ -932,15 +1469,54 @@
     showOnly('result');
   }
 
+  const trapTips = {
+    'MINUTE HAND': 'HOLD as a hand passes to cool Rush and earn Flex. Walking into it adds 32 Rush.',
+    'STAR LINK': 'Touch two different stars within 5 seconds for a 3-second shield and Flex.',
+    'LANTERN LANE': 'Follow the lanterns to restore Zen.',
+    'JET STREAM': 'Ride the gusts down the center for a boost.',
+    'AIR BUBBLE': 'Collect air bubbles to gain a shield.',
+    'SATELLITE': 'Catch the moving beacon for Flex.',
+    'PAPER TEAR': 'Bait foes onto the torn strip. Stay clear of the perforations.',
+    'TICKER BELT': 'Ride the current or lure pursuers upstream.',
+    'AUDIT LASER': 'Parry the rotating beam to stall it.',
+    'BURNER LLC': 'Hide behind a cabinet to block summons.',
+    'TRUST VAULT': 'HOLD in the gold ring for Flex and tax relief.',
+    'BEAR FOG': 'Follow the moving spotlight to stay safe.',
+    'BOSS': 'Watch for reinforcements in phase two.'
+  };
+  function showSettings(paused) {
+    $('prefs-heading').textContent = paused ? 'Chill Break' : 'Settings';
+    $('pause-actions').classList.toggle('hidden', !paused);
+    $('btn-resume').textContent = paused ? 'RESUME' : 'DONE';
+    $('btn-restart').textContent = 'RESTART';
+    const saved = paused && isEndlessRun && run;
+    $('pause-checkpoint').classList.toggle('hidden', !saved && !(paused && race));
+    $('pause-checkpoint').textContent = race ? 'Restart resets the whole circuit.' : checkpointSaved
+      ? 'Continue from the start of this wave. Restart replaces your save.' : 'Could not save this wave. Stay here to keep playing.';
+    $('btn-menu').textContent = saved && checkpointSaved ? 'SAVE & EXIT' : 'MENU';
+    const hud = paused ? session.getHud() : {};
+    const tip = trapTips[hud.trap];
+    const status = [paused && run && run.summary(), hud.gimmick !== hud.trap && trapTips[hud.gimmick], tip && hud.trap + ' · ' + tip].filter(Boolean);
+    $('run-status').textContent = status.join(' • ');
+    $('run-status').classList.toggle('hidden', !status.length);
+    refreshPrefsButtons();
+    $('voice-info').textContent = AUDIO.getVoiceLabel();
+    showOnly('pause');
+    document.querySelector('.pause-card').scrollTop = 0;
+  }
+  function closeSettings() {
+    persistSave();
+    if (mode === 'paused') resumeGame();
+    else openTitle();
+  }
+
   function pauseGame() {
     if (mode !== 'playing') return;
     mode = 'paused';
     AUDIO.setPaused(true);
     resetInputState();
-    refreshPrefsButtons();
-    const vi = $('voice-info');
-    if (vi && AUDIO.getVoiceLabel) vi.textContent = AUDIO.getVoiceLabel();
-    showOnly('pause');
+    session.clearInputs();
+    showSettings(true);
   }
 
   function resumeGame() {
@@ -986,6 +1562,8 @@
   }
 
   window.HH_ON_BACK = () => {
+    if (RUNS.back() || mode === 'draft') return true;
+    if (['settings','daily','boss','continue','records'].includes(mode)) { openTitle(); return true; }
     if (mode === 'layout') { closeLayoutEditor(); return true; }
     if (mode === 'playing') { pauseGame(); return true; }
     if (mode === 'paused') { resumeGame(); return true; }
@@ -1009,6 +1587,17 @@
     const stayPaused = mode === 'paused' || (mode === 'layout' && layoutReturnMode === 'pause');
     if (!stayPaused) AUDIO.setPaused(false);
   };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      window.HH_ON_APP_PAUSE();
+      ART.releaseArena();
+    } else {
+      window.HH_ON_APP_RESUME();
+      if (mode === 'title') refreshTitleUI();
+      if (mode === 'daily') openDaily();
+    }
+  });
 
   // ---- Movable Controls & Floating Thumb Joystick ----
   const joyZone = $('joy-zone');
@@ -1120,17 +1709,14 @@
     let dy = (e.clientY - touchJoy.originY) / scaleRatio;
     let d = Math.hypot(dx, dy);
 
-    // Floating stick gently follows if thumb drags far away
-    if (state.controls.mode === 'floating' && d > localR * 1.55) {
-      const pull = (d - localR * 1.55) * scaleRatio;
-      const nxPull = dx / d, nyPull = dy / d;
-      const c = clampCtrlCenter('joy', touchJoy.originX + nxPull * pull, touchJoy.originY + nyPull * pull, false);
-      touchJoy.originX = c.x;
-      touchJoy.originY = c.y;
+    // Keep the input origin under the thumb even near screen edges. Only
+    // the displayed base is inset, so an edge tap doesn't start a sprint.
+    if (state.controls.mode === 'floating' && d > localR) {
+      const excess = (d - localR) * scaleRatio / d;
+      touchJoy.originX += dx * excess;
+      touchJoy.originY += dy * excess;
+      const c = clampCtrlCenter('joy', touchJoy.originX, touchJoy.originY, false);
       positionCtrlAt('joy', c.x, c.y, false);
-      dx = (e.clientX - touchJoy.originX) / scaleRatio;
-      dy = (e.clientY - touchJoy.originY) / scaleRatio;
-      d = Math.hypot(dx, dy);
     }
 
     const clamped = Math.min(localR, d);
@@ -1151,8 +1737,8 @@
     try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
     if (state.controls.mode === 'floating') {
       const c = clampCtrlCenter('joy', e.clientX, e.clientY, false);
-      touchJoy.originX = c.x;
-      touchJoy.originY = c.y;
+      touchJoy.originX = e.clientX;
+      touchJoy.originY = e.clientY;
       positionCtrlAt('joy', c.x, c.y, false);
       joyBase.classList.remove('floating-idle');
       joyBase.classList.add('floating-active');
@@ -1169,6 +1755,7 @@
   });
   function releaseJoy(e) {
     if (e.pointerId !== touchJoy.pointerId) return;
+    if (mode === 'playing' && session && state.peek && Math.hypot(touchJoy.x, touchJoy.y) > 0.2) session.peek();
     touchJoy.active = false;
     touchJoy.pointerId = null;
     touchJoy.x = 0; touchJoy.y = 0;
@@ -1252,6 +1839,14 @@
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if (RUNS.busy()) {
+      if (k === 'escape') RUNS.back();
+      return;
+    }
+    if (mode !== 'playing') {
+      if (k === 'escape' || (k === 'p' && mode === 'paused')) window.HH_ON_BACK();
+      return;
+    }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     if (mode === 'playing') {
       if ((k === ' ' || k === 'e') && !keys[k]) session && session.triggerFlex();
@@ -1260,12 +1855,8 @@
         session && session.triggerDash(inp.x, inp.y);
       }
       if (k === 'escape' || k === 'p') pauseGame();
-    } else if (mode === 'paused' && (k === 'escape' || k === 'p')) {
-      resumeGame();
-    } else if (mode === 'layout' && k === 'escape') {
-      closeLayoutEditor();
     }
-    keys[k] = true;
+    if (mode === 'playing') keys[k] = true;
   });
   window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
@@ -1282,13 +1873,28 @@
 
   // ---- Wire UI Buttons ----
   $('btn-play').addEventListener('click', () => maybePlayStoryAndStart(Math.min(state.maxLevelUnlocked, DATA.LEVELS.length)));
-  $('btn-endless').addEventListener('click', startEndless);
+  $('btn-endless').addEventListener('click', () => chooseRun(false));
+  $('btn-daily').addEventListener('click', () => chooseRun(true));
+  $('btn-boss').addEventListener('click',openBoss);
+  $('btn-result-boss').addEventListener('click',openBoss);
+  $('btn-records').addEventListener('click',openRecords);
+  $('btn-close-daily').addEventListener('click', openTitle);
+  $('btn-start-daily').addEventListener('click', () => startEndless(true));
+  $('btn-settings').addEventListener('click', () => { mode = 'settings'; showSettings(false); });
+  $('btn-close-prefs').addEventListener('click', closeSettings);
+  document.querySelectorAll('[data-room]').forEach(button => button.addEventListener('click', () => {
+    AUDIO.unlock();
+    RUNS.stockroom(state, persistSave, button.dataset.room, () => {
+      if (mode === 'life') renderLifeHub();
+      refreshTitleUI();
+    });
+  }));
   $('btn-open-avatars').addEventListener('click', openAvatars);
   $('btn-open-levels').addEventListener('click', openLevels);
   $('btn-open-life').addEventListener('click', openLifeHub);
   $('btn-open-story').addEventListener('click', openChapters);
   $('btn-title-layout').addEventListener('click', () => openLayoutEditor('title'));
-  $('btn-edit-controls').addEventListener('click', () => openLayoutEditor('pause'));
+  $('btn-edit-controls').addEventListener('click', () => openLayoutEditor(mode === 'paused' ? 'pause' : 'title'));
   $('btn-ctrl-mode').addEventListener('click', () => {
     state.controls.mode = state.controls.mode === 'floating' ? 'fixed' : 'floating';
     persistSave(); AUDIO.sfxClick(); refreshLayoutBar(); applyControlsLayout();
@@ -1318,53 +1924,71 @@
   });
   document.querySelectorAll('[data-close]').forEach((btn) => btn.addEventListener('click', () => { AUDIO.sfxClick(); openTitle(); }));
   $('btn-pause').addEventListener('click', () => { AUDIO.sfxClick(); pauseGame(); });
-  $('btn-resume').addEventListener('click', () => { AUDIO.sfxClick(); resumeGame(); });
-  $('btn-restart').addEventListener('click', () => (isEndlessRun ? startEndless() : startLevel(currentLevel)));
+  $('btn-resume').addEventListener('click', () => { AUDIO.sfxClick(); closeSettings(); });
+  $('btn-restart').addEventListener('click', () => {
+    if ((isEndlessRun || race) && $('btn-restart').textContent === 'RESTART') {
+      $('btn-restart').textContent = 'CONFIRM RESTART';
+      return;
+    }
+    if (race) startRace(race.track.id);
+    else if (isEndlessRun) startEndless(run.daily);
+    else startLevel(currentLevel, practice);
+  });
   $('btn-menu').addEventListener('click', () => { AUDIO.sfxClick(); openTitle(); });
   $('btn-result-life').addEventListener('click', openLifeHub);
   $('btn-result-levels').addEventListener('click', openLevels);
   $('btn-quick-mute').addEventListener('click', () => {
-    AUDIO.unlock();
-    const anyOn = state.prefs.sfx || state.prefs.music;
-    state.prefs.sfx = !anyOn; state.prefs.music = !anyOn;
-    AUDIO.setPrefs(state.prefs); persistSave(); refreshPrefsButtons();
-    if (state.prefs.sfx) AUDIO.sfxClick();
+    if (!channels.some(k => state.prefs[k] && state.prefs[k + 'Volume'])) {
+      pauseGame();
+      return;
+    }
+    muted = !muted;
+    applyAudio();
+    if (!muted) AUDIO.unlock();
+    refreshPrefsButtons();
   });
-  $('tog-sfx').addEventListener('click', () => togglePref('sfx'));
-  $('p-tog-sfx').addEventListener('click', () => togglePref('sfx'));
-  $('tog-music').addEventListener('click', () => togglePref('music'));
-  $('p-tog-music').addEventListener('click', () => togglePref('music'));
-  $('tog-voice').addEventListener('click', () => togglePref('voice'));
-  $('p-tog-voice').addEventListener('click', () => togglePref('voice'));
   $('btn-voice-style').addEventListener('click', cycleVoiceStyle);
-  $('btn-test-voice').addEventListener('click', () => {
-    AUDIO.unlock(); AUDIO.vibrate(12);
-    const vi = $('voice-info');
-    if (vi) vi.textContent = AUDIO.getVoiceLabel();
-    AUDIO.speak('No more robot voice! Stay calm, take it slow, and stack that cash.', { force: true, tag: 'STUDIO VOICE', voiceKey: 'voice_test' });
-  });
+  $('btn-test-voice').addEventListener('click', previewVoice);
   document.querySelectorAll('.btn, .icon-btn').forEach((el) => el.addEventListener('click', () => AUDIO.vibrate(10)));
 
   // ---- Main Render Loop ----
   function updateHud() {
     if (!session) return;
     const h = session.getHud();
+    $('subtitle-banner').classList.toggle('over-boss',h.bossFloor);
     if (h.isEndless && h.wave) {
       const wLabel = `W${h.wave}`;
       if ($('hud-lvl-num').textContent !== wLabel) $('hud-lvl-num').textContent = wLabel;
     }
-    $('hud-cash').textContent = (state.cash + (h.runCash || 0)).toLocaleString();
-    $('hud-hp').textContent = '❤️'.repeat(h.hp) + '🖤'.repeat(Math.max(0, h.maxHp - h.hp));
+    const total = state.cash + (h.runCash || 0);
+    const wallet = $('hud-cash');
+    const clock = practice ? trials.finishTime((race?.elapsed || 0) + h.elapsed) : null;
+    const value = clock || String(total);
+    if (wallet.dataset.amount !== value) {
+      wallet.dataset.amount = value;
+      $('counter-prefix').textContent = clock ? '' : '$';
+      wallet.textContent = clock || (total >= 1e6 ? (total / 1e6).toFixed(1) + 'M' : total.toLocaleString());
+    }
+    const hp = Math.max(0, h.hp);
+    const hearts = hp > 5 || h.maxHp > 5 ? `♥ ${hp}/${h.maxHp}${h.debt ? ' 🩶' : ''}` :
+      '♥'.repeat(Math.max(0, hp - (h.debt || 0))) + (h.debt ? '🩶' : '') + '♡'.repeat(Math.max(0, h.maxHp - hp));
+    if ($('hud-hp').textContent !== hearts) $('hud-hp').textContent = hearts;
+    const surge = $('hud-surge');
+    if (surge.dataset.count !== String(h.surge)) {
+      surge.dataset.count = h.surge;
+      surge.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('lit', i < h.surge));
+    }
     const rf = $('rush-fill');
     rf.style.width = `${h.rush}%`;
     rf.classList.toggle('warn', h.rush >= 45 && h.rush < 72);
     rf.classList.toggle('danger', h.rush >= 72);
-    $('rush-pct').textContent = `${h.rush}%`;
+    if ($('rush-pct').textContent !== h.rush + '%') $('rush-pct').textContent = h.rush + '%';
     $('chill-indicator').classList.toggle('hidden', !h.inChill);
     const flexBtn = $('btn-flex');
     const ready = h.flex >= 100;
     flexBtn.classList.toggle('ready', ready);
-    $('flex-lbl').textContent = ready ? 'FLEX!' : `${h.flex}%`;
+    const charge = ready ? 'FLEX!' : h.flex + '%';
+    if ($('flex-lbl').textContent !== charge) $('flex-lbl').textContent = charge;
     $('flex-ring-arc').style.strokeDashoffset = String(258 * (1 - h.flex / 100));
     $('btn-dash').classList.toggle('cooling', !h.dashReady);
     const holdBtn = $('btn-hold');
@@ -1373,7 +1997,8 @@
       holdBtn.classList.toggle('zen-low', (h.zen != null && h.zen < 35) && !h.zenBroken);
       holdBtn.classList.toggle('zen-broken', !!h.zenBroken);
       const hLbl = holdBtn.querySelector('.act-lbl');
-      if (hLbl) hLbl.textContent = h.zenBroken ? 'RECH.' : h.perfectHold ? 'PARRY!' : (h.holding && h.zen != null ? `ZEN ${h.zen}` : 'HOLD');
+      const holdLabel = h.zenBroken ? 'RECH.' : h.perfectHold ? 'PARRY!' : (h.holding && h.zen != null ? `ZEN ${h.zen}` : 'HOLD');
+      if (hLbl && hLbl.textContent !== holdLabel) hLbl.textContent = holdLabel;
     }
   }
 
@@ -1393,66 +2018,10 @@
   function renderSubCanvases() {
     const tier = currentTier();
     const avatarId = state.avatar || 'leo';
-    if (mode === 'title') {
-      tCtx.clearRect(0, 0, 260, 128);
-      const tg = tCtx.createLinearGradient(0, 0, 0, 128);
-      tg.addColorStop(0, '#cfc9b5'); tg.addColorStop(0.68, '#ebe0c9'); tg.addColorStop(1, '#c9b796');
-      tCtx.fillStyle = tg; tCtx.fillRect(0, 0, 260, 128);
-      if (ART.drawDistantFoliage) {
-        ART.drawDistantFoliage(tCtx, 38, 76, 0.72, 'rgba(95,111,76,0.45)', 'rgba(124,154,114,0.4)');
-        ART.drawDistantFoliage(tCtx, 224, 74, 0.78, 'rgba(95,111,76,0.45)', 'rgba(124,154,114,0.4)');
-      }
-      tCtx.fillStyle = '#b89f7d'; tCtx.fillRect(0, 96, 260, 32);
-      tCtx.strokeStyle = ART.INK; tCtx.lineWidth = 1.8;
-      tCtx.beginPath(); tCtx.moveTo(0, 96); tCtx.lineTo(260, 96); tCtx.stroke();
-      tCtx.fillStyle = '#e8b949'; tCtx.strokeStyle = ART.INK; tCtx.lineWidth = 2;
-      for (const [cx, cy, ph] of [[42, 48, 0], [218, 44, 1.5], [76, 78, 2.3], [186, 80, 0.9]]) {
-        const yy = cy + Math.sin(animTime * 2.8 + ph) * 4;
-        tCtx.beginPath(); tCtx.arc(cx, yy, 9.2, 0, Math.PI * 2); tCtx.fill(); tCtx.stroke();
-        tCtx.fillStyle = '#4a3322'; tCtx.font = '700 10.5px Georgia, serif'; tCtx.textAlign = 'center'; tCtx.textBaseline = 'middle';
-        tCtx.fillText('$', cx, yy + 0.8); tCtx.fillStyle = '#e8b949';
-      }
-      ART.drawPlayer(
-        tCtx,
-        { x: 130, y: 78, vx: 0, speedNow: 0, holding: false, rush: 0, invuln: 0 },
-        tier,
-        animTime,
-        { scale: 1.48, dripTier: state.upgrades.drip || 0, avatarId, noBlink: true }
-      );
-      if (ART.applyPaperOverlay) ART.applyPaperOverlay(tCtx, 0, 0, 260, 128, false, 0.72);
-    } else if (mode === 'avatars') {
-      for (const item of avatarCanvases) {
-        const c = item.ctx;
-        c.clearRect(0, 0, 136, 96);
-        const ag = c.createLinearGradient(0, 0, 0, 96);
-        if (item.unlocked) { ag.addColorStop(0, '#f2e8d2'); ag.addColorStop(1, '#dfd0b2'); }
-        else { ag.addColorStop(0, '#ded8cc'); ag.addColorStop(1, '#c7bfb0'); }
-        c.fillStyle = ag; c.fillRect(0, 0, 136, 96);
-        ART.drawPlayer(
-          c,
-          { x: 68, y: 58, vx: 0, speedNow: state.avatar === item.id ? 36 : 0, holding: false, rush: 0, invuln: 0 },
-          tier,
-          animTime,
-          { scale: 1.24, dripTier: state.upgrades.drip || 0, avatarId: item.id, noBlink: true }
-        );
-        if (ART.applyPaperOverlay) ART.applyPaperOverlay(c, 0, 0, 136, 96, false, 0.6);
-        if (!item.unlocked) {
-          c.save();
-          c.fillStyle = 'rgba(42, 33, 27, 0.62)';
-          c.fillRect(4, 4, 36, 18);
-          c.fillStyle = '#f6efe0';
-          c.font = '700 9.5px Georgia, serif';
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          c.fillText('LOCK', 22, 13.5);
-          c.restore();
-        }
-      }
+    if (mode === 'boss' && !HH_ACCESS.reduceMotion) {
+      paintBoss(DATA.LEVELS[Number($('boss-select').value)-1]);
     } else if (mode === 'life') {
       ART.drawLifeDiorama(lCtx, 380, 155, state, tier, animTime);
-    } else if (mode === 'story' && activeStory) {
-      const sc = activeStory.chapter.scenes[activeStory.sceneIdx];
-      ART.drawStoryPortrait(sCtx, 320, 170, sc.speaker, sc.mood, tier, animTime, avatarId);
     } else if (mode === 'result' && lastResult) {
       const celebrate = lastResult.won || (lastResult.isEndless && lastResult.newWaveRec);
       rCtx.clearRect(0, 0, 220, 126);
@@ -1481,16 +2050,25 @@
     }
   }
 
+  let lastMenuFrame = 0;
   function loop(ts) {
     if (!lastFrameTs) lastFrameTs = ts;
     const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
     lastFrameTs = ts;
-    animTime += dt;
+    if (!HH_ACCESS.reduceMotion) animTime += dt;
+    if (mode !== 'playing') {
+      // Leave the display refresh rate for combat. Limit work behind overlays.
+      if (ts - lastMenuFrame < 1000 / 24 || document.hidden) {
+        requestAnimationFrame(loop);
+        return;
+      }
+      lastMenuFrame = ts;
+    }
     if (mode === 'playing' && session) {
       session.update(dt, readInput());
       session.render(gCtx, canvasW, canvasH);
       updateHud();
-    } else if ((mode === 'paused' || mode === 'layout') && session) {
+    } else if ((mode === 'paused' || mode === 'draft' || mode === 'layout') && session) {
       session.render(gCtx, canvasW, canvasH);
     } else {
       renderBackgroundPreview();

@@ -1,0 +1,68 @@
+/* Let players tap anywhere on each display preference row. */
+.pause-card .guide .peek-setting {
+  min-height: 48px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.pause-card .guide .peek-setting input { flex-shrink: 0; }
+
+/* Preserve layout transforms, including joystick positions and centered captions. */
+.hh-still *,
+.hh-still *::before,
+.hh-still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+/* Dark and light edges keep status cues visible over both night and paper floors. */
+.hh-contrast #subtitle-banner {
+  color: #0e1925;
+  background: #fff9e5;
+  border-color: #0e1925;
+  font: 700 14px/1.3 system-ui, sans-serif;
+}
+.hh-contrast #subtitle-tag {
+  color: #fff9e5;
+  background: #0e1925;
+  font: 700 11px/1.2 system-ui, sans-serif;
+}
+.hh-contrast #hud .rush-track { background: #fff9e5; border-color: #0e1925; }
+.hh-contrast #hud .rush-fill { background: #005651; }
+.hh-contrast #hud .rush-fill.warn {
+  background: repeating-linear-gradient(115deg, #493817 0 6px, #ffe488 6px 9px);
+}
+.hh-contrast #hud .rush-fill.danger {
+  background: repeating-linear-gradient(90deg, #901328 0 7px, #fff9e5 7px 10px);
+}
+.hh-contrast #hud .rush-wrap,
+.hh-contrast #hud .hp-bar { background: #fff9e5; color: #0e1925; }
+.hh-contrast .touch-controls .act-btn { border-color: #0e1925; outline: 2px solid #fff9e5; }
+.hh-contrast #btn-hold,
+.hh-contrast #btn-dash { background: #104558; }
+.hh-contrast #btn-hold.zen-low,
+.hh-contrast #btn-hold.zen-broken { background: #901328; opacity: 1; }
+.hh-contrast #btn-hold.perfect { background: #005651; outline: 4px solid #ffdf64; }
+.hh-contrast #btn-flex { background: #fff9e5; }
+.hh-contrast #btn-flex.ready { background: #ffdf64; }
+.hh-contrast #btn-flex .ring-fg { stroke: #0e1925; }
+.hh-contrast #btn-flex .act-lbl { color: #0e1925; text-shadow: none; }
+.hh-contrast #btn-dash .act-lbl,
+.hh-contrast #btn-hold .act-lbl { color: white; text-shadow: none; }
+.hh-contrast .joy-base { border-color: #fff9e5; outline: 2px solid #0e1925; }
+.hh-contrast .joy-base.floating-idle { opacity: 1; }
+.hh-contrast .joy-base.rush-warn { border-style: dashed; }
+.hh-contrast .joy-base.rush-hot { border-style: double; border-color: #ffdf64; }
+.hh-contrast .joy-tick { background: #fff9e5; outline: 1px solid #0e1925; }
+.hh-contrast #joy-hint {
+  color: #fff9e5;
+  background: #0e1925;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font: 800 11px/1.2 system-ui, sans-serif;
+}
+.hh-contrast :focus-visible {
+  outline: 3px solid #0e1925;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px #fff9e5;
+}
